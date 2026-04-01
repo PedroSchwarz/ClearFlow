@@ -1,0 +1,56 @@
+//
+//  ClearFlowApp.swift
+//  ClearFlow
+//
+//  Created by Pedro Schwarz Rodrigues on 01/04/26.
+//
+
+import SwiftUI
+import SwiftData
+
+@main
+struct ClearFlowApp: App {
+    @State private var viewModel: AppViewModel = AppViewModel(localAuthService: .init())
+    
+    var sharedModelContainer: ModelContainer = {
+        let schema = Schema([])
+        let modelConfiguration = ModelConfiguration(
+            schema: schema,
+            isStoredInMemoryOnly: false,
+            cloudKitDatabase: .automatic
+        )
+
+        do {
+            let container = try ModelContainer(for: schema, configurations: [modelConfiguration])
+            
+            // Enable automatic merging of external changes
+            container.mainContext.autosaveEnabled = true
+            
+            return container
+        } catch {
+            fatalError("Could not create ModelContainer: \(error)")
+        }
+    }()
+
+    var body: some Scene {
+        WindowGroup {
+            Group {
+                if viewModel.isLoading {
+                    SplashScreen()
+                } else if viewModel.isAuthenticated {
+                    HomeScreen()
+                } else {
+                    UnlockAppScreen {
+                        Task {
+                            await viewModel.authenticate()
+                        }
+                    }
+                }
+            }
+            .task {
+                await viewModel.authenticate()
+            }
+        }
+        .modelContainer(sharedModelContainer)
+    }
+}

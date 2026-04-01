@@ -1,0 +1,10 @@
+/* 
+  InfoPlist.strings
+  ClearFlow
+
+  Created by Pedro Schwarz Rodrigues on 01/04/26.
+  
+*/
+
+"NSFaceIDUsageDescription" = "ClearFlow uses Face ID to securely protect and provide quick access to your account.";
+"NSPhotoLibraryUsageDescription" = "ClearFlow needs access to your photos so you can select and store images for your tasks.";
