@@ -1,0 +1,380 @@
+//
+//  SaveTaskScreen.swift
+//  ClearFlow
+//
+//  Created by Pedro Schwarz Rodrigues on 01/04/26.
+//
+
+import SwiftUI
+import SwiftData
+
+struct SaveTaskScreen: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var modelContext
+    
+    @State private var isSaving: Bool = false
+    @State private var title: String = ""
+    @State private var dueDate: Date = .now
+    @State private var notes: String = ""
+    @State private var image: Data? = nil
+    @State private var checklistItem: Checklist? = nil
+    @State private var checklistTitle: String = ""
+    @State private var checklist: [Checklist] = []
+    
+    @FocusState private var focused: Bool
+    
+    let task: TaskItem?
+    
+    private var hasChecklistItems: Bool {
+        checklist.isEmpty == false
+    }
+    
+    private var completedChecklistItems: CFloat {
+        CFloat(checklist.filter(\.completed).count)
+    }
+    
+    private var totalChecklistItems: CFloat {
+        CFloat(checklist.count)
+    }
+    
+    private var isFormValid: Bool {
+        title.isEmpty == false && isSaving == false
+    }
+    
+    private var isEditing: Bool {
+        task != nil
+    }
+    
+    init(task: TaskItem? = nil) {
+        self.task = task
+        
+        if let item = task {
+            _title = .init(initialValue: item.title)
+            _dueDate = .init(initialValue: item.dueDate)
+            _notes = .init(initialValue: item.notes)
+            _image = .init(initialValue: item.image)
+            _checklist = .init(initialValue: item.checklistItems)
+        }
+    }
+    
+    var body: some View {
+        List {
+            VStack(alignment: .leading) {
+                Text("Title")
+                    .font(.title2)
+                
+                TextField("Something Important", text: $title)
+                    .focused($focused)
+                    .textInputAutocapitalization(.words)
+                    .font(.body)
+                    .padding()
+                    .background(Color(.systemGray6), in: .rect(cornerRadius: 12).stroke(style: .init()))
+                
+                DatePicker("Due Time", selection: $dueDate, displayedComponents: .hourAndMinute)
+                    .font(.body)
+                    .datePickerStyle(.compact)
+            }
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
+            
+            VStack(alignment: .leading) {
+                Text("Notes")
+                    .font(.title2)
+                
+                TextField("Anything relevant for the task", text: $notes, axis: .vertical)
+                    .focused($focused)
+                    .lineLimit(5...10)
+                    .multilineTextAlignment(.leading)
+                    .textInputAutocapitalization(.sentences)
+                    .font(.body)
+                    .padding()
+                    .background(Color(.systemGray6), in: .rect(cornerRadius: 12).stroke(style: .init()))
+            }
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
+            
+            VStack {
+                ImagePicker(data: image) { data in
+                    image = data
+                }
+                
+                if let image = self.image {
+                    ImagePreview(data: image, maxHeight: .infinity)
+                        .transition(.opacity)
+                }
+            }
+            .animation(.snappy, value: image)
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
+            
+            VStack(alignment: .leading) {
+                Text("Checklist")
+                    .font(.title2)
+                
+                HStack(alignment: .center, spacing: 8) {
+                    TextField("A helpful step for the task", text: $checklistTitle)
+                        .focused($focused)
+                        .font(.body)
+                        .padding(16)
+                        .background(Color(.systemGray6), in: .rect(cornerRadius: 12).stroke(style: .init()))
+                    
+                    Button {
+                        if checklistItem != nil {
+                            updateChecklistItem()
+                        } else {
+                            insertChecklistItem()
+                        }
+                    } label: {
+                        Image(systemName: "checkmark")
+                    }
+                    .buttonBorderShape(.circle)
+                    .buttonStyle(.glass)
+                    .controlSize(.large)
+                    .tint(.green)
+                    .disabled(checklistTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+                
+                if checklist.isEmpty == false {
+                    ProgressView(value: completedChecklistItems, total: totalChecklistItems)
+                        .animation(.snappy, value: completedChecklistItems)
+                        .tint(.green)
+                }
+            }
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
+            
+            ForEach(checklist.sorted(by: { $0.order < $1.order })) { item in
+                Button {
+                    withAnimation {
+                        if checklistItem?.id == item.id {
+                            checklistItem = nil
+                            checklistTitle = ""
+                        } else {
+                            checklistItem = item
+                            checklistTitle = item.title
+                        }
+                    }
+                } label: {
+                    HStack(alignment: .center, spacing: 16) {
+                        Image(systemName: item.completed ? "circle.fill" : "circle")
+                            .contentTransition(.symbolEffect(.replace))
+                            .foregroundStyle(item.completed ? .green : .primary)
+                        
+                        Text(item.title)
+                        
+                        Spacer()
+                    }
+                    .swipeActions(edge: .leading) {
+                        Button {
+                            toggleChecklistItemCompleted(checklistItem: item)
+                        } label: {
+                            Image(systemName: item.completed ? "return" : "checkmark")
+                        }
+                        .tint(item.completed ? .orange : .green)
+                    }
+                    .contentShape(.rect)
+                    .scaleEffect(checklistItem?.id == item.id ? 0.9 : 1.0)
+                }
+                .buttonStyle(.plain)
+            }
+            .onMove(perform: reorderChecklistItem(from:to:))
+            .onDelete(perform: deleteChecklistItem(for:))
+            .listRowBackground(Color.clear)
+            
+            Spacer(minLength: 32)
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
+        }
+        .listStyle(.plain)
+        .scrollIndicators(.hidden)
+        .toolbar {
+            ToolbarItem(placement: .keyboard) {
+                HStack {
+                    Spacer()
+                    
+                    Button {
+                        focused = false
+                    } label: {
+                        Text("Done")
+                    }
+                }
+            }
+        }
+        .safeAreaInset(edge: .bottom) {
+            Button {
+                if isEditing {
+                    updateTask()
+                } else {
+                    createTask()
+                }
+            } label: {
+                if isSaving {
+                    ProgressView()
+                } else {
+                    Text("Save Task")
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .contentShape(.rect)
+                }
+            }
+            .buttonStyle(.glass)
+            .tint(.green)
+            .disabled(isFormValid == false)
+            .padding(.horizontal)
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
+        }
+        .navigationTitle(isEditing ? "Update Task" : "Create Task")
+        .disabled(isSaving)
+    }
+    
+    // MARK: Insert checklist item
+    
+    private func insertChecklistItem() {
+        withAnimation {
+            checklist.append(.init(title: checklistTitle, order: checklist.count + 1))
+            checklistTitle = ""
+        }
+    }
+    
+    // MARK: Update checklist item
+    
+    private func updateChecklistItem() {
+        withAnimation {
+            guard let checklistItem = checklistItem else { return }
+            
+            let index = checklist.firstIndex(of: checklistItem)
+            if let index = index {
+                self.checklist[index].title = checklistTitle
+                self.checklistItem = nil
+                self.checklistTitle = ""
+            }
+        }
+    }
+    
+    // MARK: Insert checklist item
+    
+    private func toggleChecklistItemCompleted(checklistItem: Checklist) {
+        withAnimation {
+            let index = checklist.firstIndex(of: checklistItem)
+            if let index = index {
+                self.checklist[index].completed.toggle()
+            }
+        }
+    }
+    
+    // MARK: Reorder checklist item
+    
+    private func reorderChecklistItem(from source: IndexSet, to destination: Int) {
+        var sorted = checklist.sorted(by: { $0.order < $1.order })
+        sorted.move(fromOffsets: source, toOffset: destination)
+        for (index, item) in sorted.enumerated() {
+            item.order = index + 1
+        }
+        
+        withAnimation {
+            checklist = sorted
+        }
+    }
+    
+    // MARK: Delete checklist item
+    
+    private func deleteChecklistItem(for offsets: IndexSet) {
+        withAnimation {
+            for index in offsets {
+                checklist = checklist.filter { $0 != checklist[index] }
+            }
+        }
+    }
+    
+    // MARK: Create TaskItem and Checklist items
+    
+    private func createTask() {
+        isSaving = true
+        
+        let taskItem = TaskItem(
+            title: title,
+            notes: notes,
+            dueDate: dueDate,
+            image: image,
+            checklist: checklist
+        )
+        
+        for item in checklist {
+            item.task = taskItem
+            modelContext.insert(item)
+        }
+        
+        modelContext.insert(taskItem)
+        
+        do {
+            try modelContext.save()
+            
+            isSaving = false
+            
+            dismiss()
+        } catch {
+            print("Enable to create new task: \(error)")
+            
+            isSaving = false
+        }
+    }
+    
+    // MARK: Update Task and Checklist items
+    
+    private func updateTask() {
+        isSaving = true
+        
+        guard let task = task else { return }
+        
+        task.title = title
+        task.notes = notes
+        task.image = image
+        task.dueDate = dueDate
+        
+        let oldItems = task.checklistItems
+        let newItems = checklist
+        
+        let deletedItems = oldItems.filter { old in
+            !newItems.contains(where: { $0.id == old.id })
+        }
+        
+        for item in deletedItems {
+            modelContext.delete(item)
+        }
+        
+        let insertedItems = newItems.filter { new in
+            !oldItems.contains(where: { $0.id == new.id })
+        }
+        
+        for item in insertedItems {
+            item.task = task
+            modelContext.insert(item)
+        }
+        
+        for item in newItems {
+            if let existing = oldItems.first(where: { $0.id == item.id }) {
+                existing.title = item.title
+                existing.completed = item.completed
+                existing.order = item.order
+            }
+        }
+        
+        task.checklistItems = newItems
+        
+        do {
+            try modelContext.save()
+            
+            isSaving = false
+            
+            dismiss()
+        } catch {
+            print("Unable to update task: \(error)")
+            
+            isSaving = false
+        }
+    }
+}
+
+#Preview {
+    SaveTaskScreen()
+}

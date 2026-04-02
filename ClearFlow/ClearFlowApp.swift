@@ -13,7 +13,7 @@ struct ClearFlowApp: App {
     @State private var viewModel: AppViewModel = AppViewModel(localAuthService: .init())
     
     var sharedModelContainer: ModelContainer = {
-        let schema = Schema([])
+        let schema = Schema([TaskItem.self, Checklist.self])
         let modelConfiguration = ModelConfiguration(
             schema: schema,
             isStoredInMemoryOnly: false,
