@@ -34,14 +34,6 @@ struct HomeScreen: View {
         return tasks.filter(\.completed).count
     }
     
-    private var progressText: String {
-        if completedTasksCount == tasks.count {
-            return "All tasks completed"
-        } else {
-            return "**\(completedTasksCount)** of \(tasks.count) completed"
-        }
-    }
-    
     init() {
         let start = Calendar.current.startOfDay(for: Date())
         let end = Calendar.current.date(byAdding: .day, value: 1, to: start)!
@@ -80,9 +72,15 @@ struct HomeScreen: View {
                                 Text("Current Progress")
                                     .font(.title3.bold())
                                 
-                                Text(progressText)
-                                    .font(.subheadline)
-                                    .foregroundStyle(.secondary)
+                                if completedTasksCount == tasks.count {
+                                    Text("All tasks completed")
+                                        .font(.subheadline)
+                                        .foregroundStyle(.secondary)
+                                } else {
+                                    Text("**\(completedTasksCount)** of \(tasks.count) completed")
+                                        .font(.subheadline)
+                                        .foregroundStyle(.secondary)
+                                }
                             }
                             .listRowSeparator(.hidden)
                             .listRowBackground(Color.clear)
