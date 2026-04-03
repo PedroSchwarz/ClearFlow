@@ -11,6 +11,7 @@ import SwiftData
 enum Route: Hashable {
     case saveTask(task: TaskItem?)
     case task(task: TaskItem)
+    case settings
 }
 
 struct HomeScreen: View {
@@ -216,6 +217,14 @@ struct HomeScreen: View {
                 }
             }
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        path.append(Route.settings)
+                    } label: {
+                        Image(systemName: "gearshape")
+                    }
+                }
+                
                 ToolbarItem {
                     Button {
                         path.append(Route.saveTask(task: nil))
@@ -235,6 +244,8 @@ struct HomeScreen: View {
                     TaskScreen(task: task) {
                         path.append(Route.saveTask(task: task))
                     }
+                case .settings:
+                    SettingsScreen()
                 }
             }
         }

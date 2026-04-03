@@ -25,7 +25,7 @@ public final class SubscriptionsService {
     public private(set) var product: Product?
     
     /// The product identifier for the premium annual subscription.
-    let premiumAnnualProductID = ""
+    let premiumAnnualProductID = "br.com.pedroschwarz.ClearFlow.subscription.premium.annual"
     
     private init() {
         // Start listening for transaction updates

@@ -1,0 +1,71 @@
+{
+  "fill" : {
+    "linear-gradient" : [
+      "display-p3:0.55323,0.51967,1.00000,1.00000",
+      "display-p3:0.96783,0.67405,0.72951,1.00000"
+    ],
+    "orientation" : {
+      "start" : {
+        "x" : 0.5,
+        "y" : 0
+      },
+      "stop" : {
+        "x" : 0.5,
+        "y" : 0.7
+      }
+    }
+  },
+  "groups" : [
+    {
+      "layers" : [
+        {
+          "image-name" : "Task 1.svg",
+          "name" : "Task 1",
+          "position" : {
+            "scale" : 12,
+            "translation-in-points" : [
+              1.2369265649869021,
+              115.20163558947763
+            ]
+          }
+        },
+        {
+          "image-name" : "Task 2.svg",
+          "name" : "Task 2",
+          "position" : {
+            "scale" : 12,
+            "translation-in-points" : [
+              0.8660919036681207,
+              1.2701930239636567
+            ]
+          }
+        },
+        {
+          "image-name" : "Task 3.svg",
+          "name" : "Task 3",
+          "position" : {
+            "scale" : 12,
+            "translation-in-points" : [
+              -1.4972846877612938,
+              -125.15416441052253
+            ]
+          }
+        }
+      ],
+      "shadow" : {
+        "kind" : "neutral",
+        "opacity" : 0.5
+      },
+      "translucency" : {
+        "enabled" : true,
+        "value" : 0.5
+      }
+    }
+  ],
+  "supported-platforms" : {
+    "circles" : [
+      "watchOS"
+    ],
+    "squares" : "shared"
+  }
+}
