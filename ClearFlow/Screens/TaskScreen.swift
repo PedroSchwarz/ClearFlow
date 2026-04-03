@@ -14,6 +14,9 @@ struct TaskScreen: View {
     let task: TaskItem
     let onEdit: () -> Void
     
+    @State private var showImageCarousel = false
+    @State private var selectedImageIndex = 0
+    
     var body: some View {
         ScreenBackground {
             List {
@@ -99,7 +102,14 @@ struct TaskScreen: View {
                             ForEach(task.images.indices, id: \.self) { index in
                                 let data = task.images[index]
                                 
-                                ImagePreview(data: data, maxHeight: 100)
+                                Button {
+                                    selectedImageIndex = index
+                                    showImageCarousel = true
+                                } label: {
+                                    ImagePreview(data: data, maxHeight: 100)
+                                        .contentShape(.rect)
+                                }
+                                .buttonStyle(.plain)
                             }
                         }
                     }
@@ -145,6 +155,12 @@ struct TaskScreen: View {
             }
             .listStyle(.plain)
             .scrollIndicators(.hidden)
+        }
+        .fullScreenCover(isPresented: $showImageCarousel) {
+            FullScreenImageCarousel(
+                images: task.images,
+                selectedIndex: $selectedImageIndex
+            )
         }
         .toolbar {
             ToolbarItem {

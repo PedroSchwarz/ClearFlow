@@ -191,7 +191,6 @@ private struct DayCircleView: View {
                         Text(dayNumber)
                             .font(.headline)
                             .fontWeight(isSelected ? .semibold : .regular)
-                            .foregroundStyle(isSelected ? .white : .primary)
                     }
                     .frame(width: 25, height: 25)
                 }
