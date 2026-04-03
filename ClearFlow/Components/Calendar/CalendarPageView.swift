@@ -147,16 +147,20 @@ private struct WeekRowView: View {
     private let calendar = Calendar.current
     
     var body: some View {
-        HStack(spacing: 8) {
-            ForEach(week.days, id: \.self) { date in
+        HStack {
+            ForEach(Array(week.days.enumerated()), id: \.element) { index, date in
                 DayCircleView(
                     date: date,
                     isToday: calendar.isDateInToday(date),
                     isSelected: calendar.isDate(date, inSameDayAs: selectedDate),
                     onDayTap: { onDayTap?(date) }
                 )
+                if index < week.days.count - 1 {
+                    Spacer()
+                }
             }
         }
+        .padding(.horizontal, 8)
     }
 }
 
@@ -179,15 +183,6 @@ private struct DayCircleView: View {
                     .fill(isSelected ? Color.app : Color.clear)
                     .frame(width: 25, height: 25)
                     .animation(.snappy, value: isSelected)
-                
-//                ZStack {
-//                    Text(dayNumber)
-//                        .font(.headline)
-//                        .fontWeight(isSelected ? .semibold : .regular)
-//                        .foregroundStyle(isSelected ? .white : .primary)
-//                }
-//                .frame(width: 40, height: 40)
-//                .glassEffect(in: .circle)
                 
                 Button {
                     onDayTap()

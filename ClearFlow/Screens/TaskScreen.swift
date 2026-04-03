@@ -17,6 +17,33 @@ struct TaskScreen: View {
     var body: some View {
         ScreenBackground {
             List {
+                Text(task.title)
+                    .font(.largeTitle.bold())
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+                
+                HStack {
+                    Button {
+                        toggleTaskCompleted()
+                    } label: {
+                        Label {
+                            Text(task.completed ? "Mark as Incomplete" : "Mark as Complete")
+                        } icon: {
+                            Image(systemName: task.completed ? "xmark.circle" : "checkmark.circle")
+                                .foregroundStyle(task.completed ? .orange : .green)
+                        }
+                        .contentTransition(.symbolEffect(.replace))
+                    }
+                    .buttonStyle(.glass)
+                    
+                    Spacer()
+                    
+                    Image(systemName: "circle.fill")
+                        .foregroundStyle(task.color)
+                }
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
+                
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(task.completed ? "Completed" : "In Progress")
@@ -126,10 +153,23 @@ struct TaskScreen: View {
                 }
             }
         }
-        .navigationTitle(task.title)
     }
     
-    // MARK: Toogle checklist item
+    // MARK: Toggle task complete status
+    
+    private func toggleTaskCompleted() {
+        withAnimation {
+            task.completed.toggle()
+        }
+        
+        do {
+            try modelContext.save()
+        } catch {
+            print("Error while toggling tasks completed status: \(error)")
+        }
+    }
+    
+    // MARK: Toggle checklist item
     
     private func toggleChecklistItemCompleted(checklistItem: Checklist) {
         withAnimation {
