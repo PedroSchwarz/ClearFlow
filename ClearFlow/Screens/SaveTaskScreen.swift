@@ -78,7 +78,7 @@ struct SaveTaskScreen: View {
                             .padding()
                             .background(Color(.systemGray6), in: .rect(cornerRadius: 12).stroke(style: .init()))
                         
-                        DatePicker("Due Time", selection: $dueDate, displayedComponents: .hourAndMinute)
+                        DatePicker("Due Time", selection: $dueDate)
                             .font(.body)
                             .datePickerStyle(.compact)
                     }
