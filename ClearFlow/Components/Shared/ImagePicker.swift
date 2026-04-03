@@ -55,6 +55,54 @@ struct ImagePicker: View {
     }
 }
 
+struct MultiImagePicker: View {
+    @State private var selectedImages: [PhotosPickerItem] = []
+    
+    let images: [Data]
+    let onImagesChanged: ([Data]) -> Void
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                PhotosPicker(
+                    selection: $selectedImages,
+                    maxSelectionCount: 10,
+                    matching: .images,
+                    photoLibrary: .shared()
+                ) {
+                    Text("Select Images")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.glass)
+                
+                if images.isEmpty == false {
+                    Button {
+                        selectedImages = []
+                        onImagesChanged([])
+                    } label: {
+                        Image(systemName: "xmark")
+                    }
+                    .buttonStyle(.glass)
+                    .tint(.red)
+                }
+            }
+        }
+        .onChange(of: selectedImages) { _, newItems in
+            Task {
+                var compressed: [Data] = []
+                for item in newItems {
+                    guard let data = try await item.loadTransferable(type: Data.self),
+                          let uiImage = UIImage(data: data),
+                          let compressedData = uiImage.compressedData()
+                    else { continue }
+                    compressed.append(compressedData)
+                }
+                onImagesChanged(compressed)
+            }
+        }
+    }
+}
+
 #Preview {
     ImagePicker(data: nil) { _ in }
 }
