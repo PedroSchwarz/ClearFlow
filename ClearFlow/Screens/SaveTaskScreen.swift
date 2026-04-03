@@ -16,7 +16,8 @@ struct SaveTaskScreen: View {
     @State private var title: String = ""
     @State private var dueDate: Date = .now
     @State private var notes: String = ""
-    @State private var image: Data? = nil
+    @State private var images: [Data] = []
+    @State private var color: Color = .white
     @State private var checklistItem: Checklist? = nil
     @State private var checklistTitle: String = ""
     @State private var checklist: [Checklist] = []
@@ -29,12 +30,12 @@ struct SaveTaskScreen: View {
         checklist.isEmpty == false
     }
     
-    private var completedChecklistItems: CFloat {
-        CFloat(checklist.filter(\.completed).count)
+    private var completedChecklistItems: Float {
+        Float(checklist.filter(\.completed).count)
     }
     
-    private var totalChecklistItems: CFloat {
-        CFloat(checklist.count)
+    private var totalChecklistItems: Float {
+        Float(checklist.count)
     }
     
     private var isFormValid: Bool {
@@ -52,141 +53,156 @@ struct SaveTaskScreen: View {
             _title = .init(initialValue: item.title)
             _dueDate = .init(initialValue: item.dueDate)
             _notes = .init(initialValue: item.notes)
-            _image = .init(initialValue: item.image)
+            _images = .init(initialValue: item.images)
+            _color = .init(initialValue: item.color)
             _checklist = .init(initialValue: item.checklistItems)
         }
     }
     
     var body: some View {
-        List {
-            VStack(alignment: .leading) {
-                Text("Title")
-                    .font(.title2)
-                
-                TextField("Something Important", text: $title)
-                    .focused($focused)
-                    .textInputAutocapitalization(.words)
-                    .font(.body)
-                    .padding()
-                    .background(Color(.systemGray6), in: .rect(cornerRadius: 12).stroke(style: .init()))
-                
-                DatePicker("Due Time", selection: $dueDate, displayedComponents: .hourAndMinute)
-                    .font(.body)
-                    .datePickerStyle(.compact)
-            }
-            .listRowSeparator(.hidden)
-            .listRowBackground(Color.clear)
-            
-            VStack(alignment: .leading) {
-                Text("Notes")
-                    .font(.title2)
-                
-                TextField("Anything relevant for the task", text: $notes, axis: .vertical)
-                    .focused($focused)
-                    .lineLimit(5...10)
-                    .multilineTextAlignment(.leading)
-                    .textInputAutocapitalization(.sentences)
-                    .font(.body)
-                    .padding()
-                    .background(Color(.systemGray6), in: .rect(cornerRadius: 12).stroke(style: .init()))
-            }
-            .listRowSeparator(.hidden)
-            .listRowBackground(Color.clear)
-            
-            VStack {
-                ImagePicker(data: image) { data in
-                    image = data
-                }
-                
-                if let image = self.image {
-                    ImagePreview(data: image, maxHeight: .infinity)
-                        .transition(.opacity)
-                }
-            }
-            .animation(.snappy, value: image)
-            .listRowSeparator(.hidden)
-            .listRowBackground(Color.clear)
-            
-            VStack(alignment: .leading) {
-                Text("Checklist")
-                    .font(.title2)
-                
-                HStack(alignment: .center, spacing: 8) {
-                    TextField("A helpful step for the task", text: $checklistTitle)
-                        .focused($focused)
-                        .font(.body)
-                        .padding(16)
-                        .background(Color(.systemGray6), in: .rect(cornerRadius: 12).stroke(style: .init()))
+        ScreenBackground {
+            ScrollViewReader { proxy in
+                List {
+                    VStack(alignment: .leading) {
+                        HStack {
+                            Text("Title")
+                                .font(.title2)
+                            
+                            ColorPicker("", selection: $color)
+                        }
+                        
+                        TextField("Something Important", text: $title)
+                            .focused($focused)
+                            .textInputAutocapitalization(.words)
+                            .font(.body)
+                            .padding()
+                            .background(Color(.systemGray6), in: .rect(cornerRadius: 12).stroke(style: .init()))
+                        
+                        DatePicker("Due Time", selection: $dueDate, displayedComponents: .hourAndMinute)
+                            .font(.body)
+                            .datePickerStyle(.compact)
+                    }
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
                     
-                    Button {
-                        if checklistItem != nil {
-                            updateChecklistItem()
-                        } else {
-                            insertChecklistItem()
-                        }
-                    } label: {
-                        Image(systemName: "checkmark")
+                    VStack(alignment: .leading) {
+                        Text("Notes")
+                            .font(.title2)
+                        
+                        TextField("Anything relevant for the task", text: $notes, axis: .vertical)
+                            .focused($focused)
+                            .lineLimit(5...10)
+                            .multilineTextAlignment(.leading)
+                            .textInputAutocapitalization(.sentences)
+                            .font(.body)
+                            .padding()
+                            .background(Color(.systemGray6), in: .rect(cornerRadius: 12).stroke(style: .init()))
                     }
-                    .buttonBorderShape(.circle)
-                    .buttonStyle(.glass)
-                    .controlSize(.large)
-                    .tint(.green)
-                    .disabled(checklistTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                }
-                
-                if checklist.isEmpty == false {
-                    ProgressView(value: completedChecklistItems, total: totalChecklistItems)
-                        .animation(.snappy, value: completedChecklistItems)
-                        .tint(.green)
-                }
-            }
-            .listRowSeparator(.hidden)
-            .listRowBackground(Color.clear)
-            
-            ForEach(checklist.sorted(by: { $0.order < $1.order })) { item in
-                Button {
-                    withAnimation {
-                        if checklistItem?.id == item.id {
-                            checklistItem = nil
-                            checklistTitle = ""
-                        } else {
-                            checklistItem = item
-                            checklistTitle = item.title
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+                    
+                    VStack(alignment: .leading, spacing: 12) {
+                        MultiImagePicker(images: images) { data in
+                            images = data
+                        }
+                        
+                        if images.isEmpty == false {
+                            LazyVGrid(columns: .init(repeating: .init(.flexible(), spacing: 16), count: 2), spacing: 16) {
+                                ForEach(Array(images.indices), id: \.self) { index in
+                                    let data = images[index]
+                                    
+                                    ImagePreview(data: data, maxHeight: 100)
+                                }
+                            }
                         }
                     }
-                } label: {
-                    HStack(alignment: .center, spacing: 16) {
-                        Image(systemName: item.completed ? "circle.fill" : "circle")
-                            .contentTransition(.symbolEffect(.replace))
-                            .foregroundStyle(item.completed ? .green : .primary)
+                    .animation(.snappy, value: images.count)
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+                    
+                    VStack(alignment: .leading) {
+                        Text("Checklist")
+                            .font(.title2)
                         
-                        Text(item.title)
+                        HStack(alignment: .center, spacing: 8) {
+                            TextField("A helpful step for the task", text: $checklistTitle)
+                                .focused($focused)
+                                .font(.body)
+                                .padding(16)
+                                .background(Color(.systemGray6), in: .rect(cornerRadius: 12).stroke(style: .init()))
+                            
+                            Button {
+                                if checklistItem != nil {
+                                    updateChecklistItem()
+                                } else {
+                                    insertChecklistItem()
+                                }
+                            } label: {
+                                Image(systemName: "checkmark")
+                            }
+                            .buttonBorderShape(.circle)
+                            .buttonStyle(.glass)
+                            .controlSize(.large)
+                            .tint(.green)
+                            .disabled(checklistTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        }
                         
-                        Spacer()
+                        if checklist.isEmpty == false {
+                            ProgressView(value: completedChecklistItems, total: totalChecklistItems)
+                                .animation(.snappy, value: completedChecklistItems)
+                                .tint(.green)
+                        }
                     }
-                    .swipeActions(edge: .leading) {
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+                    .id("checklist-input")
+                    
+                    ForEach(checklist.sorted(by: { $0.order < $1.order })) { item in
                         Button {
-                            toggleChecklistItemCompleted(checklistItem: item)
+                            withAnimation {
+                                if checklistItem?.id == item.id {
+                                    checklistItem = nil
+                                    checklistTitle = ""
+                                } else {
+                                    checklistItem = item
+                                    checklistTitle = item.title
+                                    proxy.scrollTo("checklist-input", anchor: .top)
+                                }
+                            }
                         } label: {
-                            Image(systemName: item.completed ? "return" : "checkmark")
+                            HStack(alignment: .center, spacing: 16) {
+                                Image(systemName: item.completed ? "circle.fill" : "circle")
+                                    .contentTransition(.symbolEffect(.replace))
+                                    .foregroundStyle(item.completed ? .green : .primary)
+                                
+                                Text(item.title)
+                                
+                                Spacer()
+                            }
+                            .swipeActions(edge: .leading) {
+                                Button {
+                                    toggleChecklistItemCompleted(checklistItem: item)
+                                } label: {
+                                    Image(systemName: item.completed ? "xmark" : "checkmark")
+                                }
+                                .tint(item.completed ? .orange : .green)
+                            }
+                            .contentShape(.rect)
+                            .scaleEffect(checklistItem?.id == item.id ? 0.9 : 1.0)
                         }
-                        .tint(item.completed ? .orange : .green)
+                        .buttonStyle(.plain)
                     }
-                    .contentShape(.rect)
-                    .scaleEffect(checklistItem?.id == item.id ? 0.9 : 1.0)
+                    .onMove(perform: reorderChecklistItem(from:to:))
+                    .onDelete(perform: deleteChecklistItem(for:))
+                    .listRowBackground(Color.clear)
+                    
+                    Spacer(minLength: 32)
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
                 }
-                .buttonStyle(.plain)
-            }
-            .onMove(perform: reorderChecklistItem(from:to:))
-            .onDelete(perform: deleteChecklistItem(for:))
-            .listRowBackground(Color.clear)
-            
-            Spacer(minLength: 32)
-                .listRowSeparator(.hidden)
-                .listRowBackground(Color.clear)
+                .listStyle(.plain)
+                .scrollIndicators(.hidden)}
         }
-        .listStyle(.plain)
-        .scrollIndicators(.hidden)
         .toolbar {
             ToolbarItem(placement: .keyboard) {
                 HStack {
@@ -251,7 +267,7 @@ struct SaveTaskScreen: View {
         }
     }
     
-    // MARK: Insert checklist item
+    // MARK: Toogle checklist item
     
     private func toggleChecklistItemCompleted(checklistItem: Checklist) {
         withAnimation {
@@ -295,7 +311,8 @@ struct SaveTaskScreen: View {
             title: title,
             notes: notes,
             dueDate: dueDate,
-            image: image,
+            images: images,
+            color: color,
             checklist: checklist
         )
         
@@ -328,7 +345,8 @@ struct SaveTaskScreen: View {
         
         task.title = title
         task.notes = notes
-        task.image = image
+        task.images = images
+        task.color = color
         task.dueDate = dueDate
         
         let oldItems = task.checklistItems

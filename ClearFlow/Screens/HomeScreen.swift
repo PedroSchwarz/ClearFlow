@@ -16,35 +16,46 @@ enum Route: Hashable {
 struct HomeScreen: View {
     @Environment(\.modelContext) private var modelContext
     
-    @Query private var tasks: [TaskItem]
+    @Query(sort: \TaskItem.dueDate, order: .forward) private var tasks: [TaskItem]
     
     @State private var path = NavigationPath()
     
+    @State private var selectedDate: Date = .now
+    
+    @State private var showScrollToTop: Bool = false
+    
     @State private var search: String = ""
+    
+    private var selectedDateTasks: [TaskItem] {
+        return tasks.filter { Calendar.current.isDate($0.dueDate, inSameDayAs: selectedDate) }
+    }
     
     private var filteredTasks: [TaskItem] {
         if search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            return tasks
+            return selectedDateTasks
         }
         
-        return tasks.filter { $0.title.contains(search) }
+        return selectedDateTasks.filter { $0.title.contains(search) }
     }
     
     private var completedTasksCount: Int {
-        return tasks.filter(\.completed).count
+        return selectedDateTasks.filter(\.completed).count
     }
     
-    init() {
-        let start = Calendar.current.startOfDay(for: Date())
-        let end = Calendar.current.date(byAdding: .day, value: 1, to: start)!
-        
-        _tasks = Query(
-            filter: #Predicate<TaskItem> { task in
-                task.dueDate >= start && task.dueDate < end
-            },
-            sort: \TaskItem.dueDate,
-            order: .forward
-        )
+    private var totalTasksCount: Int {
+        return selectedDateTasks.count
+    }
+    
+    private var selectedDateString: String {
+        return DateFormatter.localizedString(from: selectedDate, dateStyle: .medium, timeStyle: .none)
+    }
+    
+    private var title: String {
+        if Calendar.current.isDate(selectedDate, inSameDayAs: .now) {
+            return "Tasks for Today"
+        } else {
+            return "Tasks for \(selectedDateString)"
+        }
     }
     
     var body: some View {
@@ -67,84 +78,142 @@ struct HomeScreen: View {
                         }
                         .padding()
                     } else {
-                        List {
-                            VStack(alignment: .leading, spacing: 6) {
-                                Text("Current Progress")
-                                    .font(.title3.bold())
-                                
-                                if completedTasksCount == tasks.count {
-                                    Text("All tasks completed")
-                                        .font(.subheadline)
-                                        .foregroundStyle(.secondary)
-                                } else {
-                                    Text("**\(completedTasksCount)** of \(tasks.count) completed")
-                                        .font(.subheadline)
-                                        .foregroundStyle(.secondary)
-                                }
-                            }
-                            .listRowSeparator(.hidden)
-                            .listRowBackground(Color.clear)
-                            
-                            ForEach(filteredTasks) { task in
-                                Button {
-                                    path.append(Route.task(task: task))
-                                } label: {
-                                    VStack(alignment: .leading) {
-                                        Text(task.title)
-                                            .font(.title3)
-                                            .foregroundStyle(task.completed ? .green : .primary)
-                                        
-                                        if task.notes.isEmpty == false {
-                                            Text(task.notes)
-                                                .font(.headline)
-                                                .foregroundStyle(.secondary)
-                                                .lineLimit(2)
+                        ScrollViewReader { scroll in
+                            ZStack(alignment: .bottomTrailing) {
+                                List {
+                                    CalendarPageView(selectedDate: selectedDate) { selectedDate = $0 }
+                                        .sensoryFeedback(.impact, trigger: selectedDate)
+                                        .frame(height: 100)
+                                        .listRowSeparator(.hidden)
+                                        .listRowBackground(Color.clear)
+                                        .listRowInsets([.leading, .trailing, .bottom], .zero)
+                                        .id("calendar-page")
+                                        .onAppear { showScrollToTop = false }
+                                        .onDisappear { showScrollToTop = true }
+                                    
+                                    if selectedDateTasks.isEmpty {
+                                        ContentUnavailableView {
+                                            Label("All clear for \(selectedDateString)", systemImage: "checkmark.circle")
+                                        } description: {
+                                            Text("You have no tasks scheduled.\nTake a moment to relax or plan ahead.")
+                                                .multilineTextAlignment(.center)
                                         }
-                                        
-                                        HStack(spacing: 6) {
-                                            Text("Due time:")
-                                                .font(.system(size: 16))
-                                                .foregroundStyle(.secondary)
+                                        .listRowSeparator(.hidden)
+                                        .listRowBackground(Color.clear)
+                                        .transition(.opacity)
+                                        .animation(.bouncy, value: selectedDate)
+                                    } else {
+                                        VStack(alignment: .leading, spacing: 6) {
+                                            Text("Current Progress")
+                                                .font(.title3.bold())
                                             
-                                            Text(task.dueDate, format: .dateTime.hour().minute())
-                                                .font(.system(size: 16).bold())
-                                            
-                                            Spacer(minLength: 32)
-                                            
-                                            if task.hasChecklistItems {
-                                                ProgressView(value: task.completedChecklistItems, total: task.totalChecklistItems)
-                                                    .tint(.green)
-                                                    .frame(width: 64)
+                                            if completedTasksCount == tasks.count {
+                                                Text("All tasks completed")
+                                                    .font(.subheadline)
+                                                    .foregroundStyle(.secondary)
+                                            } else {
+                                                Text("**\(completedTasksCount)** of \(totalTasksCount) completed")
+                                                    .font(.subheadline)
+                                                    .foregroundStyle(.secondary)
                                             }
                                         }
-                                        .padding(.top, 4)
-                                    }
-                                    .swipeActions(edge: .leading) {
-                                        Button {
-                                            toggleCompleteTask(task: task)
-                                        } label: {
-                                            Image(systemName: task.completed ? "return" : "checkmark")
-                                        }
-                                        .tint(task.completed ? .orange : .green)
+                                        .listRowSeparator(.hidden)
+                                        .listRowBackground(Color.clear)
+                                        .transition(.opacity)
+                                        .animation(.bouncy, value: selectedDate)
                                         
-                                        Button {
-                                            path.append(Route.saveTask(task: task))
-                                        } label: {
-                                            Image(systemName: "pencil")
+                                        ForEach(filteredTasks) { task in
+                                            Button {
+                                                path.append(Route.task(task: task))
+                                            } label: {
+                                                VStack(alignment: .leading) {
+                                                    HStack(alignment: .top) {
+                                                        Text(task.title)
+                                                            .font(.headline)
+                                                            .strikethrough(task.completed)
+                                                        
+                                                        Spacer(minLength: 32)
+                                                        
+                                                        Image(systemName: "circle.fill")
+                                                            .foregroundStyle(task.color)
+                                                    }
+                                                    
+                                                    if task.notes.isEmpty == false {
+                                                        Text(task.notes)
+                                                            .font(.subheadline)
+                                                            .foregroundStyle(.secondary)
+                                                            .lineLimit(2)
+                                                    }
+                                                    
+                                                    HStack(spacing: 6) {
+                                                        if task.completed {
+                                                            Text("Completed")
+                                                                .font(.system(size: 16))
+                                                                .foregroundStyle(.green)
+                                                        } else {
+                                                            Text("Due time:")
+                                                                .font(.system(size: 16))
+                                                            
+                                                            Text(task.dueDate, format: .dateTime.hour().minute())
+                                                                .font(.system(size: 16).bold())
+                                                        }
+                                                        
+                                                        Spacer(minLength: 32)
+                                                        
+                                                        if task.hasChecklistItems {
+                                                            ProgressView(value: task.completedChecklistItems, total: task.totalChecklistItems)
+                                                                .tint(.green)
+                                                                .frame(width: 64)
+                                                        }
+                                                    }
+                                                    .padding(.top, 4)
+                                                }
+                                                .swipeActions(edge: .leading) {
+                                                    Button {
+                                                        toggleCompleteTask(task: task)
+                                                    } label: {
+                                                        Image(systemName: task.completed ? "xmark" : "checkmark")
+                                                    }
+                                                    .tint(task.completed ? .orange : .green)
+                                                    
+                                                    Button {
+                                                        path.append(Route.saveTask(task: task))
+                                                    } label: {
+                                                        Image(systemName: "pencil")
+                                                    }
+                                                    .tint(.blue)
+                                                }
+                                                .contentShape(.rect)
+                                            }
+                                            .buttonStyle(.plain)
                                         }
-                                        .tint(.blue)
+                                        .onDelete(perform: deleteTask(for:))
+                                        .listRowBackground(Color.clear)
+                                        .transition(.opacity)
+                                        .animation(.bouncy, value: selectedDate)
                                     }
                                 }
-                                .buttonStyle(.plain)
+                                .listStyle(.plain)
+                                .scrollIndicators(.hidden)
+                                .transition(.opacity)
+                                .animation(.bouncy, value: selectedDate)
+                                
+                                Button {
+                                    withAnimation {
+                                        scroll.scrollTo("calendar-page", anchor: .top)
+                                    }
+                                } label: {
+                                   Image(systemName: "chevron.up")
+                                }
+                                .controlSize(.large)
+                                .buttonBorderShape(.circle)
+                                .buttonStyle(.glass)
+                                .scaleEffect(showScrollToTop ? 1 : 0)
+                                .animation(.smooth, value: showScrollToTop)
                             }
-                            .onDelete(perform: deleteTask(for:))
-                            .listRowBackground(Color.clear)
                         }
-                        .listStyle(.plain)
-                        .scrollIndicators(.hidden)
                     }
                 }
-                .transition(.opacity)
             }
             .toolbar {
                 ToolbarItem {
@@ -157,13 +226,15 @@ struct HomeScreen: View {
             }
             .searchable(text: $search, prompt: "Search task by key...")
             .searchToolbarBehavior(.minimize)
-            .navigationTitle("Tasks for Today")
+            .navigationTitle(title)
             .navigationDestination(for: Route.self) { route in
                 switch route {
                 case .saveTask(let task):
                     SaveTaskScreen(task: task)
                 case .task(let task):
-                    Text(task.title)
+                    TaskScreen(task: task) {
+                        path.append(Route.saveTask(task: task))
+                    }
                 }
             }
         }
@@ -174,6 +245,11 @@ struct HomeScreen: View {
     private func toggleCompleteTask(task: TaskItem) {
         withAnimation {
             task.completed.toggle()
+            if task.completed {
+                task.completedAt = .now
+            } else {
+                task.completedAt = nil
+            }
         }
         
         do {

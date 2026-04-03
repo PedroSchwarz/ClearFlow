@@ -1,19 +1,17 @@
-//
-//  Task.swift
-//  ClearFlow
-//
-//  Created by Pedro Schwarz Rodrigues on 01/04/26.
-//
-
 import Foundation
 import SwiftData
+import SwiftUI
 
 @Model
 final class TaskItem: Identifiable {
     var id: UUID = UUID()
     var title: String = ""
     var notes: String = ""
-    @Attribute(.externalStorage) var image: Data?
+    @Attribute(.externalStorage) var images: [Data] = []
+    var colorRed: Double = 0
+    var colorGreen: Double = 0
+    var colorBlue: Double = 0
+    var colorAlpha: Double = 1
     var dueDate: Date = Date()
     var completed: Bool = false
     var completedAt: Date? = nil
@@ -23,29 +21,47 @@ final class TaskItem: Identifiable {
     var checklistItems: [Checklist] = []
     
     var hasChecklistItems: Bool {
-        checklistItems.isEmpty == false
+        !checklistItems.isEmpty
     }
     
-    var completedChecklistItems: CFloat {
-        CFloat(checklistItems.filter(\.completed).count)
+    var completedChecklistItems: Float {
+        Float(checklistItems.filter(\.completed).count)
     }
     
-    var totalChecklistItems: CFloat {
-        CFloat(checklistItems.count)
+    var totalChecklistItems: Float {
+        Float(checklistItems.count)
     }
+    
+    var color: Color {
+        get { Color(red: colorRed, green: colorGreen, blue: colorBlue, opacity: colorAlpha) }
+        set {
+            var r: CGFloat = 0
+            var g: CGFloat = 0
+            var b: CGFloat = 0
+            var a: CGFloat = 1
+            UIColor(newValue).getRed(&r, green: &g, blue: &b, alpha: &a)
+            colorRed = Double(r)
+            colorGreen = Double(g)
+            colorBlue = Double(b)
+            colorAlpha = Double(a)
+        }
+    } 
     
     init(
         title: String,
         notes: String,
         dueDate: Date,
-        image: Data?,
-        checklist: [Checklist]
+        images: [Data] = [],
+        color: Color = .blue,
+        checklist: [Checklist] = []
     ) {
         self.id = UUID()
         self.title = title
         self.notes = notes
-        self.image = image
+        self.images = images
+        self.color = color
         self.dueDate = dueDate
+        self.checklistItems = checklist
         self.completed = false
         self.completedAt = nil
         self.createdAt = .now
