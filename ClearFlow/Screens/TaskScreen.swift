@@ -132,13 +132,15 @@ struct TaskScreen: View {
                             Button {
                                 toggleChecklistItemCompleted(checklistItem: checklist)
                             } label: {
-                                Image(systemName: checklist.completed ? "return" : "checkmark")
+                                Image(systemName: checklist.completed ? "xmark" : "checkmark")
                             }
                             .tint(checklist.completed ? .orange : .green)
                         }
                     }
                     .onMove(perform: reorderChecklistItem(from:to:))
                     .onDelete(perform: deleteChecklistItem(for:))
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
                 }
             }
             .listStyle(.plain)

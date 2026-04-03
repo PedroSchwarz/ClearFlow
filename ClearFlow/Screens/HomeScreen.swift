@@ -88,6 +88,8 @@ struct HomeScreen: View {
                                         .listRowBackground(Color.clear)
                                         .listRowInsets([.leading, .trailing, .bottom], .zero)
                                         .id("calendar-page")
+                                        .onAppear { showScrollToTop = false }
+                                        .onDisappear { showScrollToTop = true }
                                     
                                     if selectedDateTasks.isEmpty {
                                         ContentUnavailableView {
@@ -119,12 +121,6 @@ struct HomeScreen: View {
                                         .listRowBackground(Color.clear)
                                         .transition(.opacity)
                                         .animation(.bouncy, value: selectedDate)
-                                        .onAppear {
-                                            showScrollToTop = false
-                                        }
-                                        .onDisappear {
-                                            showScrollToTop = true
-                                        }
                                         
                                         ForEach(filteredTasks) { task in
                                             Button {

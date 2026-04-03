@@ -135,9 +135,7 @@ struct SaveTaskScreen: View {
                                 if checklistItem != nil {
                                     updateChecklistItem()
                                 } else {
-                                    insertChecklistItem {
-                                        proxy.scrollTo("bottom", anchor: .bottom)
-                                    }
+                                    insertChecklistItem()
                                 }
                             } label: {
                                 Image(systemName: "checkmark")
@@ -185,7 +183,7 @@ struct SaveTaskScreen: View {
                                 Button {
                                     toggleChecklistItemCompleted(checklistItem: item)
                                 } label: {
-                                    Image(systemName: item.completed ? "return" : "checkmark")
+                                    Image(systemName: item.completed ? "xmark" : "checkmark")
                                 }
                                 .tint(item.completed ? .orange : .green)
                             }
@@ -201,7 +199,6 @@ struct SaveTaskScreen: View {
                     Spacer(minLength: 32)
                         .listRowSeparator(.hidden)
                         .listRowBackground(Color.clear)
-                        .id("bottom")
                 }
                 .listStyle(.plain)
                 .scrollIndicators(.hidden)}
@@ -248,11 +245,10 @@ struct SaveTaskScreen: View {
     
     // MARK: Insert checklist item
     
-    private func insertChecklistItem(_ afterInsert: @escaping () -> Void) {
+    private func insertChecklistItem() {
         withAnimation {
             checklist.append(.init(title: checklistTitle, order: checklist.count + 1))
             checklistTitle = ""
-            afterInsert()
         }
     }
     
