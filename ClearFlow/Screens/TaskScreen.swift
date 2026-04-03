@@ -229,7 +229,7 @@ struct TaskScreen: View {
     private func deleteChecklistItem(for offsets: IndexSet) {
         withAnimation {
             for index in offsets {
-                let checklist = task.checklistItems[index]
+                let checklist = task.checklistItems.sorted(by: { $0.order < $1.order })[index]
                 task.checklistItems = task.checklistItems.filter { $0 != checklist }
                 modelContext.delete(checklist)
             }

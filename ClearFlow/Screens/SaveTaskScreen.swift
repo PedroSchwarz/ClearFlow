@@ -55,7 +55,7 @@ struct SaveTaskScreen: View {
             _notes = .init(initialValue: item.notes)
             _images = .init(initialValue: item.images)
             _color = .init(initialValue: item.color)
-            _checklist = .init(initialValue: item.checklistItems)
+            _checklist = .init(initialValue: item.checklistItems.sorted(by: { $0.order < $1.order }))
         }
     }
     
@@ -297,7 +297,7 @@ struct SaveTaskScreen: View {
     private func deleteChecklistItem(for offsets: IndexSet) {
         withAnimation {
             for index in offsets {
-                checklist = checklist.filter { $0 != checklist[index] }
+                checklist = checklist.sorted(by: { $0.order < $1.order }).filter { $0 != checklist[index] }
             }
         }
     }
