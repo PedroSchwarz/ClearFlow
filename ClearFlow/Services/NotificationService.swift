@@ -17,27 +17,37 @@ final class NotificationService {
         }
     }
     
-    /// Schedules a local notification 30 minutes before the task's due date.
-    /// If the due date is less than 30 minutes away, the notification fires immediately.
+    /// Schedules a local notification before the task's due date.
+    /// - 30+ minutes away: fires at exactly 30 minutes before due.
+    /// - 5–29 minutes away: fires at 5 minutes before due.
+    /// - Less than 5 minutes away: no notification scheduled.
     func scheduleTaskReminder(for task: TaskItem) async {
         if task.notify == false { return }
         
+        let now = Date()
+        let secondsUntilDue = task.dueDate.timeIntervalSince(now)
+        
+        // Don't schedule if the task is less than 5 minutes away
+        guard secondsUntilDue >= 5 * 60 else { return }
+        
         let content = UNMutableNotificationContent()
-        content.title = String(localized: "\(task.title) is due in the next 30 minutes")
         content.sound = .default
         
-        let triggerDate = task.dueDate.addingTimeInterval(-30 * 60)
-        let trigger: UNNotificationTrigger?
-        
-        if triggerDate > Date() {
+        let trigger: UNNotificationTrigger
+        if secondsUntilDue >= 30 * 60 {
+            // Schedule for 30 minutes before due
+            let triggerDate = task.dueDate.addingTimeInterval(-30 * 60)
             let components = Calendar.current.dateComponents(
                 [.year, .month, .day, .hour, .minute],
                 from: triggerDate
             )
             trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
+            content.title = "\(task.title) is due in 30 minutes"
         } else {
-            // Due date is less than 30 minutes away — fire immediately
-            trigger = nil
+            // Schedule for 5 minutes before due
+            let fireIn = secondsUntilDue - (5 * 60)
+            trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(fireIn, 1), repeats: false)
+            content.title = "\(task.title) is due in 5 minutes"
         }
         
         let request = UNNotificationRequest(

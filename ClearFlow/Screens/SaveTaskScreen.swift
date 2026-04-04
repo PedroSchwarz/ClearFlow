@@ -122,8 +122,11 @@ struct SaveTaskScreen: View {
                                     .frame(width: 16, height: 16)
                                     .contentTransition(.symbolEffect(.replace))
                             }
+                            .foregroundStyle(Color.accentColor)
                         }
                         .toggleStyle(.button)
+                        .disabled(dueDate.timeIntervalSince(.now) < 5 * 60)
+                        .opacity(dueDate.timeIntervalSince(.now) < 5 * 60 ? 0.5 : 1)
                     }
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
