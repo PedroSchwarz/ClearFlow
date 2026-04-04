@@ -23,7 +23,7 @@ final class NotificationService {
         if task.notify == false { return }
         
         let content = UNMutableNotificationContent()
-        content.title = String(localized: "\(task.title) is due in 30 minutes")
+        content.title = String(localized: "\(task.title) is due in the next 30 minutes")
         content.sound = .default
         
         let triggerDate = task.dueDate.addingTimeInterval(-30 * 60)
