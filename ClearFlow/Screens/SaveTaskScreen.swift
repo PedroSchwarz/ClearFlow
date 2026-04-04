@@ -356,6 +356,10 @@ struct SaveTaskScreen: View {
         do {
             try modelContext.save()
             
+            Task {
+                await NotificationService.shared.scheduleTaskReminder(for: taskItem)
+            }
+            
             isSaving = false
             
             dismiss()
@@ -411,6 +415,11 @@ struct SaveTaskScreen: View {
         
         do {
             try modelContext.save()
+            
+            Task {
+                NotificationService.shared.cancelTaskReminder(for: task.id)
+                await NotificationService.shared.scheduleTaskReminder(for: task)
+            }
             
             isSaving = false
             

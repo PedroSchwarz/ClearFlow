@@ -181,6 +181,15 @@ struct TaskScreen: View {
     private func toggleTaskCompleted() {
         withAnimation {
             task.completed.toggle()
+            if task.completed {
+                task.completedAt = .now
+                NotificationService.shared.cancelTaskReminder(for: task.id)
+            } else {
+                task.completedAt = nil
+                Task {
+                    await NotificationService.shared.scheduleTaskReminder(for: task)
+                }
+            }
         }
         
         do {

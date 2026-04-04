@@ -7,10 +7,13 @@
 
 import SwiftUI
 import SwiftData
+import BackgroundTasks
 
 @main
 struct ClearFlowApp: App {
     @State private var viewModel: AppViewModel = AppViewModel(localAuthService: .init())
+    
+    private let notificationService = NotificationService.shared
     
     var sharedModelContainer: ModelContainer = {
         let schema = Schema([TaskItem.self, Checklist.self])
@@ -32,6 +35,8 @@ struct ClearFlowApp: App {
         }
     }()
 
+     private static let backgroundTaskIdentifier = "com.clearflow.taskReminder"
+    
     var body: some Scene {
         WindowGroup {
             Group {
@@ -49,6 +54,7 @@ struct ClearFlowApp: App {
             }
             .task {
                 await viewModel.authenticate()
+                _ = await notificationService.requestAuthorization()
             }
         }
         .modelContainer(sharedModelContainer)
