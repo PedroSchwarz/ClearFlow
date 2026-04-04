@@ -17,6 +17,8 @@ enum Route: Hashable {
 struct HomeScreen: View {
     @Environment(\.modelContext) private var modelContext
     
+    @Bindable private var subscriptionService = SubscriptionsService.shared
+    
     @Query(sort: \TaskItem.dueDate, order: .forward) private var tasks: [TaskItem]
     
     @State private var path = NavigationPath()
@@ -59,6 +61,10 @@ struct HomeScreen: View {
         }
     }
     
+    private var hasReachedTasksLimitsForToday: Bool {
+        subscriptionService.isPremium == false && selectedDateTasks.count >= 5
+    }
+    
     var body: some View {
         NavigationStack(path: $path) {
             ScreenBackground {
@@ -82,15 +88,17 @@ struct HomeScreen: View {
                         ScrollViewReader { scroll in
                             ZStack(alignment: .bottomTrailing) {
                                 List {
-                                    CalendarPageView(selectedDate: selectedDate) { selectedDate = $0 }
-                                        .sensoryFeedback(.impact, trigger: selectedDate)
-                                        .frame(height: 100)
-                                        .listRowSeparator(.hidden)
-                                        .listRowBackground(Color.clear)
-                                        .listRowInsets([.leading, .trailing, .bottom], .zero)
-                                        .id("calendar-page")
-                                        .onAppear { showScrollToTop = false }
-                                        .onDisappear { showScrollToTop = true }
+                                    if subscriptionService.isPremium {
+                                        CalendarPageView(selectedDate: selectedDate) { selectedDate = $0 }
+                                            .sensoryFeedback(.impact, trigger: selectedDate)
+                                            .frame(height: 100)
+                                            .listRowSeparator(.hidden)
+                                            .listRowBackground(Color.clear)
+                                            .listRowInsets([.leading, .trailing, .bottom], .zero)
+                                            .id("calendar-page")
+                                            .onAppear { showScrollToTop = false }
+                                            .onDisappear { showScrollToTop = true }
+                                    }
                                     
                                     if selectedDateTasks.isEmpty {
                                         ContentUnavailableView {
@@ -104,9 +112,29 @@ struct HomeScreen: View {
                                         .transition(.opacity)
                                         .animation(.bouncy, value: selectedDate)
                                     } else {
+                                        if hasReachedTasksLimitsForToday {
+                                            NavigationLink(value: Route.settings, label: {
+                                                Text("Unlock unlimited tasks—past, present, and future—and more with a Premium subscription.")
+                                                    .foregroundStyle(.secondary)
+                                            })
+                                            .listRowSeparator(.hidden)
+                                            .listRowBackground(Color.clear)
+                                        }
+                                        
                                         VStack(alignment: .leading, spacing: 6) {
-                                            Text("Current Progress")
-                                                .font(.title3.bold())
+                                            HStack(alignment: .bottom) {
+                                                Text("Current Progress")
+                                                    .font(.title3.bold())
+                                                
+                                                Spacer()
+                                                
+                                                if subscriptionService.isPremium == false {
+                                                    Text("**\(selectedDateTasks.count)/5**")
+                                                        .font(.callout)
+                                                        .foregroundStyle(.secondary)
+                                                        .monospaced()
+                                                }
+                                            }
                                             
                                             if completedTasksCount == tasks.count {
                                                 Text("All tasks completed")
@@ -199,18 +227,20 @@ struct HomeScreen: View {
                                 .transition(.opacity)
                                 .animation(.bouncy, value: selectedDate)
                                 
-                                Button {
-                                    withAnimation {
-                                        scroll.scrollTo("calendar-page", anchor: .top)
+                                if subscriptionService.isPremium {
+                                    Button {
+                                        withAnimation {
+                                            scroll.scrollTo("calendar-page", anchor: .top)
+                                        }
+                                    } label: {
+                                        Image(systemName: "chevron.up")
                                     }
-                                } label: {
-                                   Image(systemName: "chevron.up")
+                                    .controlSize(.large)
+                                    .buttonBorderShape(.circle)
+                                    .buttonStyle(.glass)
+                                    .scaleEffect(showScrollToTop ? 1 : 0)
+                                    .animation(.smooth, value: showScrollToTop)
                                 }
-                                .controlSize(.large)
-                                .buttonBorderShape(.circle)
-                                .buttonStyle(.glass)
-                                .scaleEffect(showScrollToTop ? 1 : 0)
-                                .animation(.smooth, value: showScrollToTop)
                             }
                         }
                     }
@@ -231,10 +261,14 @@ struct HomeScreen: View {
                     } label: {
                         Image(systemName: "plus")
                     }
+                    .disabled(hasReachedTasksLimitsForToday)
                 }
             }
-            .searchable(text: $search, prompt: "Search task by key...")
-            .searchToolbarBehavior(.minimize)
+            .if(subscriptionService.isPremium) {
+                $0
+                    .searchable(text: $search, prompt: "Search task by key...")
+                    .searchToolbarBehavior(.minimize)
+            }
             .navigationTitle(title)
             .navigationDestination(for: Route.self) { route in
                 switch route {

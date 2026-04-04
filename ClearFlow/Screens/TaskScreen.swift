@@ -11,6 +11,8 @@ import SwiftData
 struct TaskScreen: View {
     @Environment(\.modelContext) private var modelContext
     
+    @Bindable private var subscriptionService = SubscriptionsService.shared
+    
     let task: TaskItem
     let onEdit: () -> Void
     
@@ -110,6 +112,7 @@ struct TaskScreen: View {
                                         .contentShape(.rect)
                                 }
                                 .buttonStyle(.plain)
+                                .disabled(subscriptionService.isPremium == false)
                             }
                         }
                     }

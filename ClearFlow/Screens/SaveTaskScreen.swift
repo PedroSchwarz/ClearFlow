@@ -12,6 +12,8 @@ struct SaveTaskScreen: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     
+    @Bindable private var subscriptionService = SubscriptionsService.shared
+    
     @State private var isSaving: Bool = false
     @State private var title: String = ""
     @State private var dueDate: Date = .now
@@ -46,6 +48,10 @@ struct SaveTaskScreen: View {
         task != nil
     }
     
+    private var hasReachedChecklistLimit: Bool {
+        checklistItem == nil && subscriptionService.isPremium == false && checklist.count >= 5
+    }
+    
     init(task: TaskItem? = nil) {
         self.task = task
         
@@ -78,9 +84,15 @@ struct SaveTaskScreen: View {
                             .padding()
                             .background(Color(.systemGray6), in: .rect(cornerRadius: 12).stroke(style: .init()))
                         
-                        DatePicker("Due Time", selection: $dueDate)
-                            .font(.body)
-                            .datePickerStyle(.compact)
+                        if subscriptionService.isPremium {
+                            DatePicker("Due Time", selection: $dueDate)
+                                .font(.body)
+                                .datePickerStyle(.compact)
+                        } else {
+                            DatePicker("Due Time", selection: $dueDate, displayedComponents: .hourAndMinute)
+                                .font(.body)
+                                .datePickerStyle(.compact)
+                        }
                     }
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
@@ -102,16 +114,24 @@ struct SaveTaskScreen: View {
                     .listRowBackground(Color.clear)
                     
                     VStack(alignment: .leading, spacing: 12) {
-                        MultiImagePicker(images: images) { data in
-                            images = data
-                        }
+                        Text("Images")
+                            .font(.title2)
                         
-                        if images.isEmpty == false {
-                            LazyVGrid(columns: .init(repeating: .init(.flexible(), spacing: 16), count: 2), spacing: 16) {
-                                ForEach(Array(images.indices), id: \.self) { index in
-                                    let data = images[index]
-                                    
-                                    ImagePreview(data: data, maxHeight: 100)
+                        if subscriptionService.isPremium == false {
+                            NavigationLink(value: Route.settings) {
+                                Text("Unlock with Premium access")
+                                    .foregroundStyle(.secondary)
+                            }
+                        } else {
+                            MultiImagePicker(images: images) { images = $0 }
+                            
+                            if images.isEmpty == false {
+                                LazyVGrid(columns: .init(repeating: .init(.flexible(), spacing: 16), count: 2), spacing: 16) {
+                                    ForEach(Array(images.indices), id: \.self) { index in
+                                        let data = images[index]
+                                        
+                                        ImagePreview(data: data, maxHeight: 100)
+                                    }
                                 }
                             }
                         }
@@ -121,8 +141,17 @@ struct SaveTaskScreen: View {
                     .listRowBackground(Color.clear)
                     
                     VStack(alignment: .leading) {
-                        Text("Checklist")
-                            .font(.title2)
+                        HStack(alignment: .bottom) {
+                            Text("Checklist")
+                                .font(.title2)
+                            
+                            if subscriptionService.isPremium == false {
+                                Text("**\(checklist.count)**/5")
+                                    .font(.callout)
+                                    .foregroundStyle(.secondary)
+                                    .monospaced()
+                            }
+                        }
                         
                         HStack(alignment: .center, spacing: 8) {
                             TextField("A helpful step for the task", text: $checklistTitle)
@@ -146,6 +175,7 @@ struct SaveTaskScreen: View {
                             .tint(.green)
                             .disabled(checklistTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                         }
+                        .disabled(hasReachedChecklistLimit)
                         
                         if checklist.isEmpty == false {
                             ProgressView(value: completedChecklistItems, total: totalChecklistItems)
