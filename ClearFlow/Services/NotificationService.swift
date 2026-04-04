@@ -20,6 +20,8 @@ final class NotificationService {
     /// Schedules a local notification 30 minutes before the task's due date.
     /// If the due date is less than 30 minutes away, the notification fires immediately.
     func scheduleTaskReminder(for task: TaskItem) async {
+        if task.notify == false { return }
+        
         let content = UNMutableNotificationContent()
         content.title = String(localized: "\(task.title) is due in 30 minutes")
         content.sound = .default
@@ -48,9 +50,10 @@ final class NotificationService {
     }
     
     /// Cancels a previously scheduled reminder for the given task.
-    func cancelTaskReminder(for taskId: UUID) {
+    func cancelTaskReminder(for task: TaskItem) {
+        if task.notify == false { return }
         notificationCenter.removePendingNotificationRequests(
-            withIdentifiers: [taskReminderIdentifier(for: taskId)]
+            withIdentifiers: [taskReminderIdentifier(for: task.id)]
         )
     }
     

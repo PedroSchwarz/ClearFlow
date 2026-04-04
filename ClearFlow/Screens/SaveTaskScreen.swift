@@ -17,6 +17,7 @@ struct SaveTaskScreen: View {
     @State private var isSaving: Bool = false
     @State private var title: String = ""
     @State private var dueDate: Date = .now
+    @State private var notify: Bool = false
     @State private var notes: String = ""
     @State private var images: [Data] = []
     @State private var color: Color = .white
@@ -59,6 +60,7 @@ struct SaveTaskScreen: View {
             _title = .init(initialValue: item.title)
             _dueDate = .init(initialValue: item.dueDate)
             _notes = .init(initialValue: item.notes)
+            _notify = .init(initialValue: item.notify)
             _images = .init(initialValue: item.images)
             _color = .init(initialValue: item.color)
             _checklist = .init(initialValue: item.checklistItems.sorted(by: { $0.order < $1.order }))
@@ -82,10 +84,10 @@ struct SaveTaskScreen: View {
                             .textInputAutocapitalization(.words)
                             .font(.body)
                             .padding()
-                            .background(Color(.systemGray6), in: .rect(cornerRadius: 12).stroke(style: .init()))
+                            .background(Color(.systemGray2), in: .rect(cornerRadius: 12).stroke(style: .init()))
                         
                         if subscriptionService.isPremium {
-                            DatePicker("Due Time", selection: $dueDate)
+                            DatePicker("Due Date", selection: $dueDate)
                                 .font(.body)
                                 .datePickerStyle(.compact)
                         } else {
@@ -108,7 +110,20 @@ struct SaveTaskScreen: View {
                             .textInputAutocapitalization(.sentences)
                             .font(.body)
                             .padding()
-                            .background(Color(.systemGray6), in: .rect(cornerRadius: 12).stroke(style: .init()))
+                            .background(Color(.systemGray2), in: .rect(cornerRadius: 12).stroke(style: .init()))
+                        
+                        Toggle(isOn: $notify) {
+                            Label {
+                                Text("Notify Me")
+                            } icon: {
+                                Image(systemName: notify ? "bell.fill" : "bell")
+                                    .resizable()
+                                    .scaledToFit()
+                                    .frame(width: 16, height: 16)
+                                    .contentTransition(.symbolEffect(.replace))
+                            }
+                        }
+                        .toggleStyle(.button)
                     }
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
@@ -158,7 +173,7 @@ struct SaveTaskScreen: View {
                                 .focused($focused)
                                 .font(.body)
                                 .padding(16)
-                                .background(Color(.systemGray6), in: .rect(cornerRadius: 12).stroke(style: .init()))
+                                .background(Color(.systemGray2), in: .rect(cornerRadius: 12).stroke(style: .init()))
                             
                             Button {
                                 if checklistItem != nil {
@@ -341,6 +356,7 @@ struct SaveTaskScreen: View {
             title: title,
             notes: notes,
             dueDate: dueDate,
+            notify: notify,
             images: images,
             color: color,
             checklist: checklist
@@ -379,9 +395,10 @@ struct SaveTaskScreen: View {
         
         task.title = title
         task.notes = notes
+        task.dueDate = dueDate
+        task.notify = notify
         task.images = images
         task.color = color
-        task.dueDate = dueDate
         
         let oldItems = task.checklistItems
         let newItems = checklist
@@ -417,7 +434,7 @@ struct SaveTaskScreen: View {
             try modelContext.save()
             
             Task {
-                NotificationService.shared.cancelTaskReminder(for: task.id)
+                NotificationService.shared.cancelTaskReminder(for: task)
                 await NotificationService.shared.scheduleTaskReminder(for: task)
             }
             

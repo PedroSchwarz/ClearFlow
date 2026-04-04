@@ -292,7 +292,7 @@ struct HomeScreen: View {
             task.completed.toggle()
             if task.completed {
                 task.completedAt = .now
-                NotificationService.shared.cancelTaskReminder(for: task.id)
+                NotificationService.shared.cancelTaskReminder(for: task)
             } else {
                 task.completedAt = nil
                 Task {
@@ -313,7 +313,7 @@ struct HomeScreen: View {
     private func deleteTask(for offsets: IndexSet) {
         for index in offsets {
             let task = filteredTasks[index]
-            NotificationService.shared.cancelTaskReminder(for: task.id)
+            NotificationService.shared.cancelTaskReminder(for: task)
             
             withAnimation {
                 modelContext.delete(task)

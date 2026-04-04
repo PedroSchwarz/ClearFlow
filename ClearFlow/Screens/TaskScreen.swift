@@ -27,7 +27,7 @@ struct TaskScreen: View {
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
                 
-                HStack {
+                HStack(spacing: 16) {
                     Button {
                         toggleTaskCompleted()
                     } label: {
@@ -42,6 +42,11 @@ struct TaskScreen: View {
                     .buttonStyle(.glass)
                     
                     Spacer()
+                    
+                    if task.notify {
+                        Image(systemName: "bell.fill")
+                            .foregroundStyle(Color.accentColor)
+                    }
                     
                     Image(systemName: "circle.fill")
                         .foregroundStyle(task.color)
@@ -183,7 +188,7 @@ struct TaskScreen: View {
             task.completed.toggle()
             if task.completed {
                 task.completedAt = .now
-                NotificationService.shared.cancelTaskReminder(for: task.id)
+                NotificationService.shared.cancelTaskReminder(for: task)
             } else {
                 task.completedAt = nil
                 Task {
@@ -256,5 +261,5 @@ struct TaskScreen: View {
 }
 
 #Preview {
-    TaskScreen(task: .init(title: "Task 2", notes: "", dueDate: .now, images: [], color: Color.app, checklist: [])) { }
+    TaskScreen(task: .init(title: "Task 2", notes: "", dueDate: .now, notify: false, images: [], color: Color.app, checklist: [])) { }
 }

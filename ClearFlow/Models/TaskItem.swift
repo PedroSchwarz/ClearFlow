@@ -13,6 +13,7 @@ final class TaskItem: Identifiable {
     var colorBlue: Double = 0
     var colorAlpha: Double = 1
     var dueDate: Date = Date()
+    var notify: Bool = false
     var completed: Bool = false
     var completedAt: Date? = nil
     var createdAt: Date = Date()
@@ -51,6 +52,7 @@ final class TaskItem: Identifiable {
         title: String,
         notes: String,
         dueDate: Date,
+        notify: Bool,
         images: [Data] = [],
         color: Color = .blue,
         checklist: [Checklist] = []
@@ -61,6 +63,7 @@ final class TaskItem: Identifiable {
         self.images = images
         self.color = color
         self.dueDate = dueDate
+        self.notify = notify
         self.checklistItems = checklist
         self.completed = false
         self.completedAt = nil
