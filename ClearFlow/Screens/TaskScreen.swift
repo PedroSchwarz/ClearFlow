@@ -13,11 +13,26 @@ struct TaskScreen: View {
     
     @Bindable private var subscriptionService = SubscriptionsService.shared
     
+    @State private var isDuplicating: Bool = false
+    @State private var duplicate: Bool = false
+    @State private var duplicateDate: Date = .now
+    @State private var showDuplicationConfirmation: Bool = false
+    @State private var showImageCarousel = false
+    @State private var selectedImageIndex = 0
+    
+    private var canDuplicate: Bool {
+        Calendar.current.isDate(task.dueDate, equalTo: duplicateDate, toGranularity: .minute) == false
+    }
+    
     let task: TaskItem
     let onEdit: () -> Void
     
-    @State private var showImageCarousel = false
-    @State private var selectedImageIndex = 0
+    init(task: TaskItem, onEdit: @escaping () -> Void) {
+        self.task = task
+        self.onEdit = onEdit
+        
+        _duplicateDate = .init(initialValue: task.dueDate)
+    }
     
     var body: some View {
         ScreenBackground {
@@ -96,6 +111,56 @@ struct TaskScreen: View {
                             .font(.body)
                             .foregroundStyle(.secondary)
                     }
+                    
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack {
+                            Toggle(isOn: $duplicate) {
+                                Label {
+                                    Text("Duplicate Task")
+                                } icon: {
+                                    Image(systemName: duplicate ? "document.on.document.fill" : "document.on.document")
+                                        .resizable()
+                                        .scaledToFit()
+                                        .frame(width: 16, height: 16)
+                                        .contentTransition(.symbolEffect(.replace))
+                                }
+                                .foregroundStyle(Color.accentColor)
+                            }
+                            .toggleStyle(.button)
+                            .disabled(subscriptionService.isPremium == false)
+                            .opacity(subscriptionService.isPremium == false ? 0.5 : 1)
+                            .animation(.none, value: duplicate)
+                            
+                            Spacer(minLength: 32)
+                            
+                            if showDuplicationConfirmation {
+                                Image(systemName: "checkmark")
+                                    .foregroundStyle(.green)
+                                    .transition(.opacity)
+                            }
+                        }
+                        
+                        if duplicate {
+                            DatePicker("For date", selection: $duplicateDate)
+                                .font(.body)
+                                .datePickerStyle(.compact)
+                                .transition(.move(edge: .top).combined(with: .opacity))
+                            
+                            Button {
+                                duplicateTask()
+                            } label: {
+                                Text("Create")
+                                    .frame(maxWidth: .infinity)
+                                    .contentShape(.rect)
+                            }
+                            .buttonStyle(.glass)
+                            .tint(.green)
+                            .disabled(canDuplicate == false)
+                            .transition(.move(edge: .top).combined(with: .opacity))
+                        }
+                    }
+                    .animation(.smooth, value: duplicate)
+                    .disabled(isDuplicating)
                 }
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
@@ -162,6 +227,15 @@ struct TaskScreen: View {
             .listStyle(.plain)
             .scrollIndicators(.hidden)
         }
+        .onChange(of: duplicate, { _, newValue in
+            if showDuplicationConfirmation && newValue {
+                showDuplicationConfirmation = false
+            }
+            
+            if newValue == false {
+                duplicateDate = task.dueDate
+            }
+        })
         .fullScreenCover(isPresented: $showImageCarousel) {
             FullScreenImageCarousel(
                 images: task.images,
@@ -176,6 +250,53 @@ struct TaskScreen: View {
                     Image(systemName: "pencil")
                 }
             }
+        }
+    }
+    
+    // MARK: Duplicate task
+    
+    private func duplicateTask() {
+        isDuplicating = true
+        
+        var duplicateChecklist: [Checklist] = []
+        
+        for checklistItem in task.checklistItems {
+            duplicateChecklist.append(.init(title: checklistItem.title, order: checklistItem.order))
+        }
+        
+        let duplicateTask = TaskItem(
+            title: task.title,
+            notes: task.notes,
+            dueDate: duplicateDate,
+            notify: task.notify,
+            images: task.images,
+            color: task.color,
+            checklist: duplicateChecklist
+        )
+        
+        for item in duplicateChecklist {
+            item.task = duplicateTask
+            modelContext.insert(item)
+        }
+        
+        modelContext.insert(duplicateTask)
+        
+        do {
+            try modelContext.save()
+            
+            Task {
+                await NotificationService.shared.scheduleTaskReminder(for: duplicateTask)
+            }
+            
+            duplicate = false
+            duplicateDate = task.dueDate
+            showDuplicationConfirmation = true
+            
+            isDuplicating = false
+        } catch {
+            print("Unable to duplicate task: \(error)")
+            
+            isDuplicating = false
         }
     }
     

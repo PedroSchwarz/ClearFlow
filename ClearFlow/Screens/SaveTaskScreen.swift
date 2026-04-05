@@ -386,7 +386,7 @@ struct SaveTaskScreen: View {
             
             dismiss()
         } catch {
-            print("Enable to create new task: \(error)")
+            print("Unable to create new task: \(error)")
             
             isSaving = false
         }

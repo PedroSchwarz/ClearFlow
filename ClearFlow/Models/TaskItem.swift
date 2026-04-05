@@ -54,7 +54,7 @@ final class TaskItem: Identifiable {
         dueDate: Date,
         notify: Bool,
         images: [Data] = [],
-        color: Color = .blue,
+        color: Color = .primary,
         checklist: [Checklist] = []
     ) {
         self.id = UUID()
