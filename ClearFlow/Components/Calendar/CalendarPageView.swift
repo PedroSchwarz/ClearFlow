@@ -87,15 +87,11 @@ final class CalendarPageViewModel {
 // MARK: - Root View
 
 public struct CalendarPageView: View {
+    let selectedDate: Date
+    let tasksPerDay: [Date: [TaskItem]]
+    let onDayTap: ((Date) -> Void)?
     
-    public var selectedDate: Date
-    public var onDayTap: ((Date) -> Void)?
-    
-    @State private var vm = CalendarPageViewModel()
-    public init(selectedDate: Date, onDayTap: ((Date) -> Void)? = nil) {
-        self.selectedDate = selectedDate
-        self.onDayTap = onDayTap
-    }
+    @State private var viewModel = CalendarPageViewModel()
     
     public var body: some View {
         GeometryReader { geo in
@@ -103,10 +99,10 @@ public struct CalendarPageView: View {
             
             VStack(alignment: .leading, spacing: .zero) {
                 HStack {
-                    Text(vm.firstDayMonth, format: .dateTime.month())
+                    Text(viewModel.firstDayMonth, format: .dateTime.month())
                         .bold()
                     
-                    if let lastDayMonth = vm.lastDayMonth {
+                    if let lastDayMonth = viewModel.lastDayMonth {
                         Text("-")
                         
                         Text(lastDayMonth, format: .dateTime.month())
@@ -118,8 +114,8 @@ public struct CalendarPageView: View {
                 
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(spacing: .zero) {
-                        ForEach(vm.weeks) { week in
-                            WeekRowView(week: week, selectedDate: selectedDate, onDayTap: onDayTap)
+                        ForEach(viewModel.weeks) { week in
+                            WeekRowView(week: week, selectedDate: selectedDate, tasksPerDay: tasksPerDay, onDayTap: onDayTap)
                                 .frame(width: pageWidth)
                                 .id(week.id)
                         }
@@ -127,10 +123,10 @@ public struct CalendarPageView: View {
                     .scrollTargetLayout()
                 }
                 .scrollTargetBehavior(.paging)
-                .scrollPosition(id: $vm.currentWeekID)
-                .onChange(of: vm.currentWeekID) { _, newID in
+                .scrollPosition(id: $viewModel.currentWeekID)
+                .onChange(of: viewModel.currentWeekID) { _, newID in
                     guard let newID else { return }
-                    vm.didLand(on: newID)
+                    viewModel.didLand(on: newID)
                 }
             }
         }
@@ -142,15 +138,49 @@ public struct CalendarPageView: View {
 private struct WeekRowView: View {
     let week: Week
     let selectedDate: Date
+    let tasksPerDay: [Date: [TaskItem]]
     var onDayTap: ((Date) -> Void)?
     
     private let calendar = Calendar.current
+    
+    private func countColor(for date: Date) -> Color {
+        let day = calendar.startOfDay(for: date)
+        let today = calendar.startOfDay(for: .now)
+        
+        // Only style past days
+        guard day < today else {
+            return .primary
+        }
+        
+        let tasks = tasksPerDay[date, default: []]
+        
+        // No tasks → neutral (important UX decision)
+        guard !tasks.isEmpty else {
+            return .secondary.opacity(0.4)
+        }
+        
+        let completed = tasks.filter { $0.completed }.count
+        let progress = Double(completed) / Double(tasks.count)
+        
+        switch progress {
+        case 1.0:
+            return .green
+        case 0.66..<1.0:
+            return .blue
+        case 0.33..<0.66:
+            return .orange
+        default:
+            return .red
+        }
+    }
     
     var body: some View {
         HStack {
             ForEach(Array(week.days.enumerated()), id: \.element) { index, date in
                 DayCircleView(
                     date: date,
+                    tasksCount: tasksPerDay[date, default: []].count,
+                    countColor: countColor(for: date),
                     isToday: calendar.isDateInToday(date),
                     isSelected: calendar.isDate(date, inSameDayAs: selectedDate),
                     onDayTap: { onDayTap?(date) }
@@ -168,6 +198,8 @@ private struct WeekRowView: View {
 
 private struct DayCircleView: View {
     let date: Date
+    let tasksCount: Int
+    let countColor: Color
     let isToday: Bool
     let isSelected: Bool
     let onDayTap: () -> Void
@@ -196,12 +228,25 @@ private struct DayCircleView: View {
                 }
                 .buttonBorderShape(.circle)
                 .buttonStyle(.glass)
+                
+                if isToday == false, tasksCount > 0 {
+                    Text(tasksCount, format: .number)
+                        .font(.caption)
+                        .foregroundStyle(countColor)
+                        .offset(y: 29)
+                }
             }
             
-            Image(systemName: "circle.fill")
-                .resizable()
-                .frame(width: 8, height: 8)
-                .foregroundStyle(isToday ? .app : .clear)
+            if isToday {
+                Image(systemName: "circle.fill")
+                    .resizable()
+                    .frame(width: 8, height: 8)
+                    .foregroundStyle(.app)
+            } else {
+                Circle()
+                    .fill(Color.clear)
+                    .frame(width: 8, height: 8)
+            }
         }
     }
 }
@@ -210,7 +255,7 @@ private struct DayCircleView: View {
 
 #Preview {
     VStack(spacing: 24) {
-        CalendarPageView(selectedDate: .now) { date in
+        CalendarPageView(selectedDate: .now, tasksPerDay: [:]) { date in
             print("Tapped: \(date)")
         }
         

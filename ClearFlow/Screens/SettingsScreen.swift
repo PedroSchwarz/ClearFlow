@@ -151,7 +151,7 @@ struct SettingsScreen: View {
         }
         .navigationTitle("Settings")
         .sheet(isPresented: $showSubscriptionSheet) {
-//            SubscriptionSheet()
+            SubscriptionSheet()
         }
 //        .fullScreenCover(isPresented: $showTutorial) {
 //            TutorialScreen(showActions: false)

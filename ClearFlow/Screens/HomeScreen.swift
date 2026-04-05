@@ -53,6 +53,15 @@ struct HomeScreen: View {
         return DateFormatter.localizedString(from: selectedDate, dateStyle: .medium, timeStyle: .none)
     }
     
+    private var tasksPerDay: [Date: [TaskItem]] {
+        let calendar = Calendar.current
+        
+        return Dictionary(
+            grouping: tasks,
+            by: { calendar.startOfDay(for: $0.dueDate) }
+        ).mapValues { $0 }
+    }
+    
     private var title: String {
         if Calendar.current.isDate(selectedDate, inSameDayAs: .now) {
             return "Tasks for Today"
@@ -89,7 +98,7 @@ struct HomeScreen: View {
                             ZStack(alignment: .bottomTrailing) {
                                 List {
                                     if subscriptionService.isPremium {
-                                        CalendarPageView(selectedDate: selectedDate) { selectedDate = $0 }
+                                        CalendarPageView(selectedDate: selectedDate, tasksPerDay: tasksPerDay) { selectedDate = $0 }
                                             .sensoryFeedback(.impact, trigger: selectedDate)
                                             .frame(height: 100)
                                             .listRowSeparator(.hidden)

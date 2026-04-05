@@ -53,6 +53,10 @@ struct SaveTaskScreen: View {
         checklistItem == nil && subscriptionService.isPremium == false && checklist.count >= 5
     }
     
+    private var canNotify: Bool {
+        dueDate.timeIntervalSince(.now) >= 5 * 60
+    }
+    
     init(task: TaskItem? = nil) {
         self.task = task
         
@@ -125,8 +129,8 @@ struct SaveTaskScreen: View {
                             .foregroundStyle(Color.accentColor)
                         }
                         .toggleStyle(.button)
-                        .disabled(dueDate.timeIntervalSince(.now) < 5 * 60)
-                        .opacity(dueDate.timeIntervalSince(.now) < 5 * 60 ? 0.5 : 1)
+                        .disabled(canNotify == false)
+                        .opacity(canNotify == false ? 0.5 : 1)
                     }
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
@@ -251,6 +255,11 @@ struct SaveTaskScreen: View {
                 .listStyle(.plain)
                 .scrollIndicators(.hidden)}
         }
+        .onChange(of: dueDate, { _, newValue in
+            if notify && canNotify == false {
+                notify = false
+            }
+        })
         .toolbar {
             ToolbarItem(placement: .keyboard) {
                 HStack {
