@@ -148,27 +148,32 @@ struct SubscriptionSheet: View {
                     VStack(alignment: .leading, spacing: 16) {
                         FeatureRow(
                             icon: "infinity",
-                            text: String(localized: ".unlimitedTasks", defaultValue: "Create unlimited tasks and checklist items and track your progress"),
-                            color: .green
-                        )
-                        FeatureRow(
-                            icon: "star.fill",
-                            text: String(localized: ".unlockImages", defaultValue: "Attach as many images as you want per task for detailed planning"),
-                            color: .yellow
-                        )
-                        FeatureRow(
-                            icon: "calendar",
-                            text: String(localized: ".unlockCalendar", defaultValue: "Plan ahead with a minimalist calendar to view all dates"),
+                            text: String(localized: ".unlimitedTasks", defaultValue: "Unlimited tasks & checklists — no caps, no limits"),
                             color: .purple
                         )
                         FeatureRow(
+                            icon: "photo.badge.plus.fill",
+                            text: String(localized: ".unlockImages", defaultValue: "Add images to any task for richer, more visual plans"),
+                            color: .orange
+                        )
+                        FeatureRow(
+                            icon: "calendar",
+                            text: String(localized: ".unlockCalendar", defaultValue: "See all your deadlines in a clean, distraction-free calendar"),
+                            color: .red
+                        )
+                        FeatureRow(
+                            icon: "document.on.document.fill",
+                            text: String(localized: ".unlockDuplication", defaultValue: "Duplicate any task instantly and save setup time"),
+                            color: .mint
+                        )
+                        FeatureRow(
                             icon: "brain.fill",
-                            text: String(localized: ".getAiPoweredSuggestions", defaultValue: "Get AI-powered goal suggestions tailored to your journey"),
+                            text: String(localized: ".getAiPoweredSuggestions", defaultValue: "AI suggestions tailored to your goals and habits"),
                             color: .pink
                         )
                         FeatureRow(
                             icon: "magnifyingglass",
-                            text: String(localized: ".quickSearch", defaultValue: "Quick search tasks to find exactly what you're looking for"),
+                            text: String(localized: ".quickSearch", defaultValue: "Find any task in seconds with instant search"),
                             color: .blue
                         )
                     }

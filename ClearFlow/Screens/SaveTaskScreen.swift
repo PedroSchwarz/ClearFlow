@@ -67,7 +67,7 @@ struct SaveTaskScreen: View {
             _notify = .init(initialValue: item.notify)
             _images = .init(initialValue: item.images)
             _color = .init(initialValue: item.color)
-            _checklist = .init(initialValue: item.checklistItems.sorted(by: { $0.order < $1.order }))
+            _checklist = .init(initialValue: item.notNullChecklist.sorted(by: { $0.order < $1.order }))
         }
     }
     
@@ -406,7 +406,7 @@ struct SaveTaskScreen: View {
         task.images = images
         task.color = color
         
-        let oldItems = task.checklistItems
+        let oldItems = task.checklistItems ?? []
         let newItems = checklist
         
         let deletedItems = oldItems.filter { old in

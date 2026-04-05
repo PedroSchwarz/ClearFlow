@@ -62,8 +62,20 @@ struct HomeScreen: View {
         ).mapValues { $0 }
     }
     
+    private var isSelectedDateSameAsNow: Bool {
+        Calendar.current.isDate(selectedDate, inSameDayAs: .now)
+    }
+    
+    private var allClearTitle: String {
+        if isSelectedDateSameAsNow {
+            return "today"
+        } else {
+            return selectedDateString
+        }
+    }
+    
     private var title: String {
-        if Calendar.current.isDate(selectedDate, inSameDayAs: .now) {
+        if isSelectedDateSameAsNow {
             return "Tasks for Today"
         } else {
             return "Tasks for \(selectedDateString)"
@@ -111,7 +123,7 @@ struct HomeScreen: View {
                                     
                                     if selectedDateTasks.isEmpty {
                                         ContentUnavailableView {
-                                            Label("All clear for \(selectedDateString)", systemImage: "checkmark.circle")
+                                            Label("All clear for \(allClearTitle)", systemImage: "checkmark.circle")
                                         } description: {
                                             Text("You have no tasks scheduled.\nTake a moment to relax or plan ahead.")
                                                 .multilineTextAlignment(.center)
@@ -120,6 +132,7 @@ struct HomeScreen: View {
                                         .listRowBackground(Color.clear)
                                         .transition(.opacity)
                                         .animation(.bouncy, value: selectedDate)
+                                        .padding(.top, 32)
                                     } else {
                                         if hasReachedTasksLimitsForToday {
                                             NavigationLink(value: Route.settings, label: {

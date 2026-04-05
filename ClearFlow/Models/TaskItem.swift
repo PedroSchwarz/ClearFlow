@@ -19,19 +19,21 @@ final class TaskItem: Identifiable {
     var createdAt: Date = Date()
     
     @Relationship(deleteRule: .cascade, inverse: \Checklist.task)
-    var checklistItems: [Checklist] = []
+    var checklistItems: [Checklist]? = []
     
     var hasChecklistItems: Bool {
-        !checklistItems.isEmpty
+        !(checklistItems?.isEmpty ?? true)
     }
     
     var completedChecklistItems: Float {
-        Float(checklistItems.filter(\.completed).count)
+        Float(checklistItems?.filter(\.completed).count ?? 0)
     }
     
     var totalChecklistItems: Float {
-        Float(checklistItems.count)
+        Float(checklistItems?.count ?? 0)
     }
+    
+    var notNullChecklist: [Checklist] { checklistItems ?? [] }
     
     var color: Color {
         get { Color(red: colorRed, green: colorGreen, blue: colorBlue, opacity: colorAlpha) }

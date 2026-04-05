@@ -188,7 +188,7 @@ struct TaskScreen: View {
                     .listRowBackground(Color.clear)
                 }
                 
-                if task.checklistItems.isEmpty == false {
+                if task.notNullChecklist.isEmpty == false {
                     VStack(alignment: .leading) {
                         Text("Checklist")
                             .font(.title2)
@@ -199,7 +199,7 @@ struct TaskScreen: View {
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
                     
-                    ForEach(task.checklistItems.sorted(by: { $0.order < $1.order })) { checklist in
+                    ForEach(task.notNullChecklist.sorted(by: { $0.order < $1.order })) { checklist in
                         HStack(alignment: .center, spacing: 16) {
                             Image(systemName: checklist.completed ? "circle.fill" : "circle")
                                 .contentTransition(.symbolEffect(.replace))
@@ -260,7 +260,7 @@ struct TaskScreen: View {
         
         var duplicateChecklist: [Checklist] = []
         
-        for checklistItem in task.checklistItems {
+        for checklistItem in task.notNullChecklist {
             duplicateChecklist.append(.init(title: checklistItem.title, order: checklistItem.order))
         }
         
@@ -327,9 +327,9 @@ struct TaskScreen: View {
     
     private func toggleChecklistItemCompleted(checklistItem: Checklist) {
         withAnimation {
-            let index = task.checklistItems.firstIndex(of: checklistItem)
+            let index = task.notNullChecklist.firstIndex(of: checklistItem)
             if let index = index {
-                self.task.checklistItems[index].completed.toggle()
+                self.task.notNullChecklist[index].completed.toggle()
             }
         }
         
@@ -343,7 +343,7 @@ struct TaskScreen: View {
     // MARK: Reorder checklist item
     
     private func reorderChecklistItem(from source: IndexSet, to destination: Int) {
-        var sorted = task.checklistItems.sorted(by: { $0.order < $1.order })
+        var sorted = task.notNullChecklist.sorted(by: { $0.order < $1.order })
         sorted.move(fromOffsets: source, toOffset: destination)
         for (index, item) in sorted.enumerated() {
             item.order = index + 1
@@ -365,8 +365,8 @@ struct TaskScreen: View {
     private func deleteChecklistItem(for offsets: IndexSet) {
         withAnimation {
             for index in offsets {
-                let checklist = task.checklistItems.sorted(by: { $0.order < $1.order })[index]
-                task.checklistItems = task.checklistItems.filter { $0 != checklist }
+                let checklist = task.notNullChecklist.sorted(by: { $0.order < $1.order })[index]
+                task.checklistItems = task.notNullChecklist.filter { $0 != checklist }
                 modelContext.delete(checklist)
             }
         }

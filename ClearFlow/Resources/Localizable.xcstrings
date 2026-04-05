@@ -14,7 +14,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Get AI-powered goal suggestions tailored to your journey"
+            "value" : "AI suggestions tailored to your goals and habits"
           }
         }
       }
@@ -25,7 +25,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Quick search tasks to find exactly what you're looking for"
+            "value" : "Find any task in seconds with instant search"
           }
         }
       }
@@ -36,7 +36,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Create unlimited tasks and checklist items and track your progress"
+            "value" : "Unlimited tasks & checklists — no caps, no limits"
           }
         }
       }
@@ -47,7 +47,18 @@
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Plan ahead with a minimalist calendar to view all dates"
+            "value" : "See all your deadlines in a clean, distraction-free calendar"
+          }
+        }
+      }
+    },
+    ".unlockDuplication" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Duplicate any task instantly and save setup time"
           }
         }
       }
@@ -58,7 +69,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Attach as many images as you want per task for detailed planning"
+            "value" : "Add images to any task for richer, more visual plans"
           }
         }
       }
