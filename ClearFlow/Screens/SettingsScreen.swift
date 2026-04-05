@@ -32,7 +32,7 @@ struct SettingsScreen: View {
                         // Active subscription view
                         VStack(alignment: .leading, spacing: 12) {
                             HStack {
-                                Text("LifeFlow Premium")
+                                Text("ClearFlow Premium")
                                     .font(.headline)
                                 Spacer()
                                 Image(systemName: "checkmark.circle.fill")

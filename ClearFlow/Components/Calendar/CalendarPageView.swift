@@ -16,11 +16,14 @@ struct Week: Identifiable {
     
     static func days(for weekOffset: Int) -> [Date] {
         let calendar = Calendar.current
-        let today = Date()
+        let today = calendar.startOfDay(for: Date())
         
-        var components = calendar.dateComponents([.yearForWeekOfYear, .weekOfYear], from: today)
-        components.weekday = 2 // Monday
-        guard let monday = calendar.date(from: components) else { return [] }
+        // Find the most recent Monday (weekday 2) relative to today,
+        // independent of the calendar's firstWeekday setting.
+        let weekday = calendar.component(.weekday, from: today)
+        // daysFromMonday: Sunday(1)->6, Monday(2)->0, Tuesday(3)->1, …, Saturday(7)->5
+        let daysFromMonday = (weekday - 2 + 7) % 7
+        guard let monday = calendar.date(byAdding: .day, value: -daysFromMonday, to: today) else { return [] }
         guard let targetMonday = calendar.date(byAdding: .weekOfYear, value: weekOffset, to: monday) else { return [] }
         
         return (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: targetMonday) }
@@ -99,14 +102,12 @@ public struct CalendarPageView: View {
             
             VStack(alignment: .leading, spacing: .zero) {
                 HStack {
-                    Text(viewModel.firstDayMonth, format: .dateTime.month())
-                        .bold()
+                    Text(viewModel.firstDayMonth, format: .dateTime.month().year())
                     
                     if let lastDayMonth = viewModel.lastDayMonth {
                         Text("-")
                         
-                        Text(lastDayMonth, format: .dateTime.month())
-                            .bold()
+                        Text(lastDayMonth, format: .dateTime.month().year())
                     }
                 }
                 .font(.title2)

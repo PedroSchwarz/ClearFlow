@@ -62,6 +62,11 @@ struct SubscriptionSheet: View {
     private func subscriptionContent(for product: Product) -> some View {
         ScrollView {
             LazyVStack(spacing: 24) {
+                Image(.clearFlow)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 64, height: 64)
+                
                 // Header
                 VStack(spacing: 12) {
                     Text("ClearFlow Premium")
