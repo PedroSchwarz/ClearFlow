@@ -100,6 +100,7 @@ struct SaveTaskScreen: View {
                                 .datePickerStyle(.compact)
                         }
                     }
+                    .padding(.top)
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
                     
@@ -149,9 +150,7 @@ struct SaveTaskScreen: View {
                             
                             if images.isEmpty == false {
                                 LazyVGrid(columns: .init(repeating: .init(.flexible(), spacing: 16), count: 2), spacing: 16) {
-                                    ForEach(Array(images.indices), id: \.self) { index in
-                                        let data = images[index]
-                                        
+                                    ForEach(Array(images.enumerated()), id: \.offset) { index, data in
                                         ImagePreview(data: data, maxHeight: 100)
                                     }
                                 }
@@ -248,9 +247,27 @@ struct SaveTaskScreen: View {
                     .onDelete(perform: deleteChecklistItem(for:))
                     .listRowBackground(Color.clear)
                     
-                    Spacer(minLength: 32)
-                        .listRowSeparator(.hidden)
-                        .listRowBackground(Color.clear)
+                    Button {
+                        if isEditing {
+                            updateTask()
+                        } else {
+                            createTask()
+                        }
+                    } label: {
+                        if isSaving {
+                            ProgressView()
+                        } else {
+                            Text("Save Task")
+                                .frame(maxWidth: .infinity, alignment: .center)
+                                .contentShape(.rect)
+                        }
+                    }
+                    .buttonStyle(.glass)
+                    .tint(.green)
+                    .disabled(isFormValid == false)
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+                    .padding(.top)
                 }
                 .listStyle(.plain)
                 .scrollIndicators(.hidden)}
@@ -272,29 +289,6 @@ struct SaveTaskScreen: View {
                     }
                 }
             }
-        }
-        .safeAreaInset(edge: .bottom) {
-            Button {
-                if isEditing {
-                    updateTask()
-                } else {
-                    createTask()
-                }
-            } label: {
-                if isSaving {
-                    ProgressView()
-                } else {
-                    Text("Save Task")
-                        .frame(maxWidth: .infinity, alignment: .center)
-                        .contentShape(.rect)
-                }
-            }
-            .buttonStyle(.glass)
-            .tint(.green)
-            .disabled(isFormValid == false)
-            .padding(.horizontal)
-            .listRowSeparator(.hidden)
-            .listRowBackground(Color.clear)
         }
         .navigationTitle(isEditing ? "Update Task" : "Create Task")
         .disabled(isSaving)

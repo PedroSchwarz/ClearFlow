@@ -106,9 +106,7 @@ struct TaskScreen: View {
                             .font(.title2)
                         
                         LazyVGrid(columns: .init(repeating: .init(.flexible(), spacing: 16), count: 2), spacing: 16) {
-                            ForEach(task.images.indices, id: \.self) { index in
-                                let data = task.images[index]
-                                
+                            ForEach(Array(task.images.enumerated()), id: \.offset) { index, data in
                                 Button {
                                     selectedImageIndex = index
                                     showImageCarousel = true

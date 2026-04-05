@@ -27,10 +27,12 @@ struct ImagePicker: View {
             .buttonStyle(.glass)
             .onChange(of: selectedImage) { _, value in
                 Task {
-                    guard let data = try await value?.loadTransferable(type: Data.self),
-                          let uiImage = UIImage(data: data),
-                          let compressed = uiImage.compressedData()
+                    guard let rawData = try await value?.loadTransferable(type: Data.self)
                     else { return }
+                    
+                    guard let compressed = await Task.detached(operation: {
+                        compressImageData(rawData)
+                    }).value else { return }
                     
                     onImageSelected(compressed)
                 }
@@ -57,6 +59,7 @@ struct ImagePicker: View {
 
 struct MultiImagePicker: View {
     @State private var selectedImages: [PhotosPickerItem] = []
+    @State private var existingImages: [Data] = []
     
     let images: [Data]
     let onImagesChanged: ([Data]) -> Void
@@ -72,31 +75,51 @@ struct MultiImagePicker: View {
                 ) {
                     Text("Select Images")
                         .frame(maxWidth: .infinity)
+                        .contentShape(.rect)
                 }
                 .buttonStyle(.glass)
                 
                 if images.isEmpty == false {
                     Button {
                         selectedImages = []
+                        existingImages = []
                         onImagesChanged([])
                     } label: {
                         Image(systemName: "xmark")
+                            .contentShape(.rect)
                     }
                     .buttonStyle(.glass)
                     .tint(.red)
                 }
             }
         }
+        .onAppear { existingImages = images }
         .onChange(of: selectedImages) { _, newItems in
+            guard newItems.isEmpty == false else { return }
             Task {
-                var compressed: [Data] = []
+                // Load transferable data on the main actor (required by PhotosPickerItem)
+                var rawData: [Data] = []
                 for item in newItems {
-                    guard let data = try await item.loadTransferable(type: Data.self),
-                          let uiImage = UIImage(data: data),
-                          let compressedData = uiImage.compressedData()
+                    guard let data = try await item.loadTransferable(type: Data.self)
                     else { continue }
-                    compressed.append(compressedData)
+                    rawData.append(data)
                 }
+                
+                // Compress images concurrently off the main thread
+                let compressed = await withTaskGroup(of: Data?.self, returning: [Data].self) { group in
+                    for data in rawData {
+                        group.addTask {
+                            compressImageData(data)
+                        }
+                    }
+                    var results: [Data] = []
+                    for await result in group {
+                        if let result { results.append(result) }
+                    }
+                    return results
+                }
+                
+                existingImages = []
                 onImagesChanged(compressed)
             }
         }
