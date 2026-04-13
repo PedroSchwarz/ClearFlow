@@ -134,7 +134,7 @@ struct TaskScreen: View {
                             Spacer(minLength: 32)
                             
                             if showDuplicationConfirmation {
-                                Image(systemName: "checkmark")
+                                Image(systemName: "checkmark.circle")
                                     .foregroundStyle(.green)
                                     .transition(.opacity)
                             }
@@ -144,7 +144,7 @@ struct TaskScreen: View {
                             DatePicker("For date", selection: $duplicateDate)
                                 .font(.body)
                                 .datePickerStyle(.compact)
-                                .transition(.move(edge: .top).combined(with: .opacity))
+                                .transition(.blurReplace)
                             
                             Button {
                                 duplicateTask()
@@ -156,7 +156,7 @@ struct TaskScreen: View {
                             .buttonStyle(.glass)
                             .tint(.green)
                             .disabled(canDuplicate == false)
-                            .transition(.move(edge: .top).combined(with: .opacity))
+                            .transition(.blurReplace)
                         }
                     }
                     .animation(.smooth, value: duplicate)
