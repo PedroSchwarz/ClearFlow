@@ -158,6 +158,7 @@ struct HomeScreen: View {
                                                 
                                                 Image(systemName: "circle.fill")
                                                     .foregroundStyle(task.color)
+                                                    .shadow(radius: 2)
                                             }
                                             
                                             if task.notes.isEmpty == false {
@@ -178,6 +179,10 @@ struct HomeScreen: View {
                                                     
                                                     Text(task.dueDate, format: .dateTime.hour().minute())
                                                         .font(.system(size: 16).bold())
+                                                        .if(task.isOverdue) {
+                                                            $0
+                                                            .foregroundStyle(.red)
+                                                        }
                                                 }
                                                 
                                                 Spacer(minLength: 32)
@@ -258,6 +263,14 @@ struct HomeScreen: View {
                     } label: {
                         Image(systemName: "gearshape")
                     }
+                }
+                
+                ToolbarItem {
+                    Button {
+                    } label: {
+                        Image(systemName: "sparkles")
+                    }
+                    .disabled(subscriptionService.isPremium == false)
                 }
                 
                 ToolbarItem {

@@ -35,6 +35,10 @@ final class TaskItem: Identifiable {
     
     var notNullChecklist: [Checklist] { checklistItems ?? [] }
     
+    var isOverdue: Bool {
+        completed == false && dueDate.compare(.now) == .orderedAscending
+    }
+    
     var color: Color {
         get { Color(red: colorRed, green: colorGreen, blue: colorBlue, opacity: colorAlpha) }
         set {

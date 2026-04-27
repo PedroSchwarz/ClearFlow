@@ -65,52 +65,66 @@ struct TaskScreen: View {
                     
                     Image(systemName: "circle.fill")
                         .foregroundStyle(task.color)
+                        .shadow(radius: 2)
                 }
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
                 
-                HStack(alignment: .top) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(task.completed ? "Completed" : "In Progress")
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(alignment: .top) {
+                        Text(task.isOverdue ? "Is Overdue" : task.completed ? "Completed" : "In Progress")
                             .font(.headline)
-                            .foregroundStyle(task.completed ? .green : .accentColor)
+                            .foregroundStyle(task.isOverdue ? .red : task.completed ? .green : .accentColor)
                         
-                        if task.completed, let completedAt = task.completedAt {
-                            HStack(spacing: 4) {
-                                Text("Completed at")
-                                
+                        Spacer()
+                        
+                        Text("Due time:")
+                            .font(.callout)
+                        
+                        Text(task.dueDate, format: .dateTime.hour().minute())
+                            .font(.callout)
+                            .bold()
+                            .if(task.isOverdue) {
+                                $0
+                                    .foregroundStyle(.red)
+                            }
+                    }
+                        
+                    if task.completed, let completedAt = task.completedAt {
+                        HStack(spacing: 4) {
+                            Text("Completed at")
+                            
+                            if subscriptionService.isPremium {
+                                Text(completedAt, format: .dateTime.day().month().hour().minute())
+                                    .bold()
+                            } else {
                                 Text(completedAt, format: .dateTime.hour().minute())
                                     .bold()
                             }
-                            .font(.callout)
                         }
+                        .font(.callout)
                     }
-                    
-                    Spacer()
-                    
-                    Text("Due time:")
-                        .font(.callout)
-                    
-                    Text(task.dueDate, format: .dateTime.hour().minute())
-                        .font(.callout)
-                        .bold()
                 }
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
                 
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Notes")
-                        .font(.title2)
+                        .font(.title2.weight(.semibold))
                     
-                    if task.notes.isEmpty {
-                        Text("No notes provided")
-                            .font(.body)
-                            .foregroundStyle(.secondary)
-                    } else {
-                        Text(task.notes)
-                            .font(.body)
-                            .foregroundStyle(.secondary)
+                    Group {
+                        if task.notes.isEmpty {
+                            Text("No notes provided")
+                                .font(.headline.weight(.regular))
+                        } else {
+                            Text(task.notes)
+                                .font(.headline.weight(.regular))
+                                .multilineTextAlignment(.leading)
+                        }
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding()
+                    .background(Color(.systemGray6), in: .rect(cornerRadius: 16))
                     
                     VStack(alignment: .leading, spacing: 12) {
                         HStack {
@@ -149,7 +163,7 @@ struct TaskScreen: View {
                             Button {
                                 duplicateTask()
                             } label: {
-                                Text("Create")
+                                Text("Duplicate")
                                     .frame(maxWidth: .infinity)
                                     .contentShape(.rect)
                             }
@@ -202,10 +216,14 @@ struct TaskScreen: View {
                     ForEach(task.notNullChecklist.sorted(by: { $0.order < $1.order })) { checklist in
                         HStack(alignment: .center, spacing: 16) {
                             Image(systemName: checklist.completed ? "circle.fill" : "circle")
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: 12)
                                 .contentTransition(.symbolEffect(.replace))
                                 .foregroundStyle(checklist.completed ? .green : .primary)
                             
                             Text(checklist.title)
+                                .strikethrough(checklist.completed)
                             
                             Spacer()
                         }
@@ -248,6 +266,12 @@ struct TaskScreen: View {
                     onEdit()
                 } label: {
                     Image(systemName: "pencil")
+                }
+            }
+            
+            if subscriptionService.isPremium {
+                ToolbarItem(placement: .principal) {
+                    Text(task.dueDate, format: .dateTime.day().month().year())
                 }
             }
         }

@@ -202,6 +202,7 @@ struct SaveTaskScreen: View {
                             ProgressView(value: completedChecklistItems, total: totalChecklistItems)
                                 .animation(.snappy, value: completedChecklistItems)
                                 .tint(.green)
+                                .padding([.trailing, .top], 8)
                         }
                     }
                     .listRowSeparator(.hidden)
@@ -223,10 +224,14 @@ struct SaveTaskScreen: View {
                         } label: {
                             HStack(alignment: .center, spacing: 16) {
                                 Image(systemName: item.completed ? "circle.fill" : "circle")
+                                    .resizable()
+                                    .scaledToFit()
+                                    .frame(width: 12)
                                     .contentTransition(.symbolEffect(.replace))
                                     .foregroundStyle(item.completed ? .green : .primary)
                                 
                                 Text(item.title)
+                                    .strikethrough(item.completed)
                                 
                                 Spacer()
                             }
