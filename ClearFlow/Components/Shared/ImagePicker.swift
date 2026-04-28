@@ -59,44 +59,25 @@ struct ImagePicker: View {
 
 struct MultiImagePicker: View {
     @State private var selectedImages: [PhotosPickerItem] = []
-    @State private var existingImages: [Data] = []
     
     let images: [Data]
     let onImagesChanged: ([Data]) -> Void
     
     var body: some View {
-        VStack {
-            if images.isEmpty {
-                PhotosPicker(
-                    selection: $selectedImages,
-                    maxSelectionCount: 10,
-                    matching: .images,
-                    photoLibrary: .shared()
-                ) {
-                    Text("Select Images")
-                        .frame(maxWidth: .infinity)
-                        .contentShape(.rect)
-                }
-                .buttonStyle(.glass)
-            } else {
-                Button {
-                    selectedImages = []
-                    existingImages = []
-                    onImagesChanged([])
-                } label: {
-                    Text("Clear Selection")
-                        .frame(maxWidth: .infinity)
-                        .contentShape(.rect)
-                }
-                .buttonStyle(.glass)
-                .tint(.red)
-            }
+        PhotosPicker(
+            selection: $selectedImages,
+            maxSelectionCount: 10,
+            matching: .images,
+            photoLibrary: .shared()
+        ) {
+            Text("Select Images")
+                .frame(maxWidth: .infinity)
+                .contentShape(.rect)
         }
-        .onAppear { existingImages = images }
+        .buttonStyle(.glass)
         .onChange(of: selectedImages) { _, newItems in
             guard newItems.isEmpty == false else { return }
             Task {
-                // Load transferable data on the main actor (required by PhotosPickerItem)
                 var rawData: [Data] = []
                 for item in newItems {
                     guard let data = try await item.loadTransferable(type: Data.self)
@@ -104,7 +85,6 @@ struct MultiImagePicker: View {
                     rawData.append(data)
                 }
                 
-                // Compress images concurrently off the main thread
                 let compressed = await withTaskGroup(of: Data?.self, returning: [Data].self) { group in
                     for data in rawData {
                         group.addTask {
@@ -118,8 +98,8 @@ struct MultiImagePicker: View {
                     return results
                 }
                 
-                existingImages = []
-                onImagesChanged(compressed)
+                selectedImages = []
+                onImagesChanged(images + compressed)
             }
         }
     }

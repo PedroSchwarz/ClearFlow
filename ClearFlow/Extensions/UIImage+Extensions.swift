@@ -48,8 +48,25 @@ nonisolated func compressImageData(
         kCGImageSourceCreateThumbnailWithTransform: true
     ]
     
-    guard let cgImage = CGImageSourceCreateThumbnailAtIndex(source, 0, thumbnailOptions as CFDictionary)
+    guard let thumbnail = CGImageSourceCreateThumbnailAtIndex(source, 0, thumbnailOptions as CFDictionary)
     else { return nil }
+    
+    // Strip alpha channel — JPEG doesn't support transparency,
+    // and passing an alpha image causes a warning and doubles decode memory.
+    let width = thumbnail.width
+    let height = thumbnail.height
+    guard let context = CGContext(
+        data: nil,
+        width: width,
+        height: height,
+        bitsPerComponent: 8,
+        bytesPerRow: width * 4,
+        space: CGColorSpaceCreateDeviceRGB(),
+        bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+    ) else { return nil }
+    
+    context.draw(thumbnail, in: CGRect(x: 0, y: 0, width: width, height: height))
+    guard let cgImage = context.makeImage() else { return nil }
     
     // Encode as JPEG with the desired compression quality
     let destinationData = NSMutableData()

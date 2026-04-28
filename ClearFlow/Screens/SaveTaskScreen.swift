@@ -318,19 +318,52 @@ struct SaveTaskScreen: View {
                 }
             } else {
                 MultiImagePicker(images: images) { images = $0 }
-                    .animation(.snappy, value: images.count)
                 
-                if images.isEmpty == false {
-                    LazyVGrid(columns: .init(repeating: .init(.flexible(), spacing: 16), count: 2), spacing: 16) {
-                        ForEach(Array(images.enumerated()), id: \.offset) { index, data in
-                            ImagePreview(data: data, maxHeight: 100)
-                        }
-                    }
+                imageGrid
+            }
+        }
+        .animation(.snappy, value: images.count)
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear)
+    }
+    
+    @ViewBuilder
+    private var imageGrid: some View {
+        if images.isEmpty == false {
+            let columns = [GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16)]
+            
+            LazyVGrid(columns: columns, spacing: 16) {
+                ForEach(Array(images.enumerated()), id: \.offset) { index, data in
+                    imageGridItem(index: index, data: data)
                 }
             }
         }
-        .listRowSeparator(.hidden)
-        .listRowBackground(Color.clear)
+    }
+    
+    private func imageGridItem(index: Int, data: Data) -> some View {
+        ZStack(alignment: .topTrailing) {
+            ImagePreview(data: data, maxHeight: 100)
+            
+            Button {
+                removeImage(at: index)
+            } label: {
+                Image(systemName: "xmark.circle")
+                    .font(.title3)
+                    .foregroundStyle(.red)
+                    .background(Circle().fill(Color(.systemGray6)).padding(3))
+                    .shadow(radius: 2)
+                    .contentShape(.circle)
+            }
+            .buttonStyle(.plain)
+            .offset(x: 6, y: -6)
+        }
+    }
+    
+    private func removeImage(at index: Int) {
+        guard images.indices.contains(index) else { return }
+        withAnimation {
+            _ = images.remove(at: index)
+        }
     }
     
     // MARK: Documents section
@@ -375,6 +408,7 @@ struct SaveTaskScreen: View {
                         Spacer()
                         
                         Button {
+                            guard documents.indices.contains(index) else { return }
                             withAnimation {
                                 documents.remove(at: index)
                                 documentNames.remove(at: index)
