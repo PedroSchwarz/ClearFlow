@@ -8,6 +8,8 @@ final class TaskItem: Identifiable {
     var title: String = ""
     var notes: String = ""
     @Attribute(.externalStorage) var images: [Data] = []
+    @Attribute(.externalStorage) var documents: [Data] = []
+    var documentNames: [String] = []
     var colorRed: Double = 0
     var colorGreen: Double = 0
     var colorBlue: Double = 0
@@ -60,6 +62,8 @@ final class TaskItem: Identifiable {
         dueDate: Date,
         notify: Bool,
         images: [Data] = [],
+        documents: [Data] = [],
+        documentNames: [String] = [],
         color: Color = .primary,
         checklist: [Checklist] = []
     ) {
@@ -67,6 +71,8 @@ final class TaskItem: Identifiable {
         self.title = title
         self.notes = notes
         self.images = images
+        self.documents = documents
+        self.documentNames = documentNames
         self.color = color
         self.dueDate = dueDate
         self.notify = notify

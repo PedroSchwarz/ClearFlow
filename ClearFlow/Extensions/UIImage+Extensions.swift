@@ -32,40 +32,26 @@ extension UIImage {
 }
 
 /// Compresses raw image data using CoreGraphics — safe to call off the main thread.
+/// Uses CGImageSourceCreateThumbnailAtIndex with kCGImageSourceCreateThumbnailWithTransform
+/// to automatically apply EXIF orientation, so the output always matches the visual orientation.
 nonisolated func compressImageData(
     _ data: Data,
     maxDimension: CGFloat = 800,
     compressionQuality: CGFloat = 0.75
 ) -> Data? {
-    guard let source = CGImageSourceCreateWithData(data as CFData, nil),
-          let cgImage = CGImageSourceCreateImageAtIndex(source, 0, nil)
+    guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+    
+    // Create a resized thumbnail that respects EXIF orientation automatically
+    let thumbnailOptions: [CFString: Any] = [
+        kCGImageSourceThumbnailMaxPixelSize: maxDimension,
+        kCGImageSourceCreateThumbnailFromImageAlways: true,
+        kCGImageSourceCreateThumbnailWithTransform: true
+    ]
+    
+    guard let cgImage = CGImageSourceCreateThumbnailAtIndex(source, 0, thumbnailOptions as CFDictionary)
     else { return nil }
     
-    let width = CGFloat(cgImage.width)
-    let height = CGFloat(cgImage.height)
-    let maxSide = max(width, height)
-    
-    let scale = maxSide > maxDimension ? maxDimension / maxSide : 1.0
-    let newWidth = Int(width * scale)
-    let newHeight = Int(height * scale)
-    
-    guard let colorSpace = cgImage.colorSpace ?? CGColorSpace(name: CGColorSpace.sRGB),
-          let context = CGContext(
-              data: nil,
-              width: newWidth,
-              height: newHeight,
-              bitsPerComponent: 8,
-              bytesPerRow: 0,
-              space: colorSpace,
-              bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-          )
-    else { return nil }
-    
-    context.interpolationQuality = .high
-    context.draw(cgImage, in: CGRect(x: 0, y: 0, width: newWidth, height: newHeight))
-    
-    guard let resized = context.makeImage() else { return nil }
-    
+    // Encode as JPEG with the desired compression quality
     let destinationData = NSMutableData()
     guard let destination = CGImageDestinationCreateWithData(
         destinationData as CFMutableData,
@@ -74,10 +60,10 @@ nonisolated func compressImageData(
         nil
     ) else { return nil }
     
-    let options: [CFString: Any] = [
+    let encodingOptions: [CFString: Any] = [
         kCGImageDestinationLossyCompressionQuality: compressionQuality
     ]
-    CGImageDestinationAddImage(destination, resized, options as CFDictionary)
+    CGImageDestinationAddImage(destination, cgImage, encodingOptions as CFDictionary)
     
     guard CGImageDestinationFinalize(destination) else { return nil }
     

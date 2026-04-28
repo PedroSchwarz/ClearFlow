@@ -65,8 +65,8 @@ struct MultiImagePicker: View {
     let onImagesChanged: ([Data]) -> Void
     
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
+        VStack {
+            if images.isEmpty {
                 PhotosPicker(
                     selection: $selectedImages,
                     maxSelectionCount: 10,
@@ -78,19 +78,18 @@ struct MultiImagePicker: View {
                         .contentShape(.rect)
                 }
                 .buttonStyle(.glass)
-                
-                if images.isEmpty == false {
-                    Button {
-                        selectedImages = []
-                        existingImages = []
-                        onImagesChanged([])
-                    } label: {
-                        Image(systemName: "xmark")
-                            .contentShape(.rect)
-                    }
-                    .buttonStyle(.glass)
-                    .tint(.red)
+            } else {
+                Button {
+                    selectedImages = []
+                    existingImages = []
+                    onImagesChanged([])
+                } label: {
+                    Text("Clear Selection")
+                        .frame(maxWidth: .infinity)
+                        .contentShape(.rect)
                 }
+                .buttonStyle(.glass)
+                .tint(.red)
             }
         }
         .onAppear { existingImages = images }

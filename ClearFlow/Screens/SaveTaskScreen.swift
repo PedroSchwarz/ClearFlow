@@ -7,6 +7,7 @@
 
 import SwiftUI
 import SwiftData
+import UniformTypeIdentifiers
 
 struct SaveTaskScreen: View {
     @Environment(\.dismiss) private var dismiss
@@ -20,6 +21,9 @@ struct SaveTaskScreen: View {
     @State private var notify: Bool = false
     @State private var notes: String = ""
     @State private var images: [Data] = []
+    @State private var documents: [Data] = []
+    @State private var documentNames: [String] = []
+    @State private var showDocumentPicker: Bool = false
     @State private var color: Color = .white
     @State private var checklistItem: Checklist? = nil
     @State private var checklistTitle: String = ""
@@ -66,6 +70,8 @@ struct SaveTaskScreen: View {
             _notes = .init(initialValue: item.notes)
             _notify = .init(initialValue: item.notify)
             _images = .init(initialValue: item.images)
+            _documents = .init(initialValue: item.documents)
+            _documentNames = .init(initialValue: item.documentNames)
             _color = .init(initialValue: item.color)
             _checklist = .init(initialValue: item.notNullChecklist.sorted(by: { $0.order < $1.order }))
         }
@@ -136,30 +142,9 @@ struct SaveTaskScreen: View {
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
                     
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("Images")
-                            .font(.title2)
-                        
-                        if subscriptionService.isPremium == false {
-                            NavigationLink(value: Route.settings) {
-                                Text("Unlock with Premium access")
-                                    .foregroundStyle(.secondary)
-                            }
-                        } else {
-                            MultiImagePicker(images: images) { images = $0 }
-                            
-                            if images.isEmpty == false {
-                                LazyVGrid(columns: .init(repeating: .init(.flexible(), spacing: 16), count: 2), spacing: 16) {
-                                    ForEach(Array(images.enumerated()), id: \.offset) { index, data in
-                                        ImagePreview(data: data, maxHeight: 100)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    .animation(.snappy, value: images.count)
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(Color.clear)
+                    imagesSection
+                    
+                    documentsSection
                     
                     VStack(alignment: .leading) {
                         HStack(alignment: .bottom) {
@@ -282,6 +267,26 @@ struct SaveTaskScreen: View {
                 notify = false
             }
         })
+        .fileImporter(
+            isPresented: $showDocumentPicker,
+            allowedContentTypes: [.pdf],
+            allowsMultipleSelection: true
+        ) { result in
+            switch result {
+            case .success(let urls):
+                for url in urls {
+                    guard url.startAccessingSecurityScopedResource() else { continue }
+                    defer { url.stopAccessingSecurityScopedResource() }
+                    
+                    if let data = try? Data(contentsOf: url) {
+                        documents.append(data)
+                        documentNames.append(url.lastPathComponent)
+                    }
+                }
+            case .failure:
+                break
+            }
+        }
         .toolbar {
             ToolbarItem(placement: .keyboard) {
                 HStack {
@@ -297,6 +302,108 @@ struct SaveTaskScreen: View {
         }
         .navigationTitle(isEditing ? "Update Task" : "Create Task")
         .disabled(isSaving)
+    }
+    
+    // MARK: Images section
+    
+    private var imagesSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Images")
+                .font(.title2)
+            
+            if subscriptionService.isPremium == false {
+                NavigationLink(value: Route.settings) {
+                    Text("Unlock with Premium access")
+                        .foregroundStyle(.secondary)
+                }
+            } else {
+                MultiImagePicker(images: images) { images = $0 }
+                    .animation(.snappy, value: images.count)
+                
+                if images.isEmpty == false {
+                    LazyVGrid(columns: .init(repeating: .init(.flexible(), spacing: 16), count: 2), spacing: 16) {
+                        ForEach(Array(images.enumerated()), id: \.offset) { index, data in
+                            ImagePreview(data: data, maxHeight: 100)
+                        }
+                    }
+                }
+            }
+        }
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear)
+    }
+    
+    // MARK: Documents section
+    
+    private var documentsSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Documents")
+                .font(.title2)
+            
+            if subscriptionService.isPremium == false {
+                NavigationLink(value: Route.settings) {
+                    Text("Unlock with Premium access")
+                        .foregroundStyle(.secondary)
+                }
+            } else {
+                Button {
+                    showDocumentPicker = true
+                } label: {
+                    Text("Select Documents")
+                        .frame(maxWidth: .infinity)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.glass)
+                
+                ForEach(Array(documentNames.enumerated()), id: \.offset) { index, name in
+                    HStack(spacing: 12) {
+                        Image(systemName: "doc.text.fill")
+                            .font(.title2)
+                            .foregroundStyle(.secondary)
+                            .frame(width: 32)
+                        
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(name)
+                                .font(.callout.weight(.medium))
+                                .lineLimit(1)
+                            
+                            Text(documentSizeString(for: index))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        
+                        Spacer()
+                        
+                        Button {
+                            withAnimation {
+                                documents.remove(at: index)
+                                documentNames.remove(at: index)
+                            }
+                        } label: {
+                            Image(systemName: "xmark.circle")
+                                .font(.body)
+                                .foregroundStyle(.red)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    .padding(12)
+                    .background(Color(.systemGray6), in: .rect(cornerRadius: 12))
+                }
+            }
+        }
+        .animation(.snappy, value: documentNames.count)
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear)
+    }
+    
+    // MARK: Document size helper
+    
+    private func documentSizeString(for index: Int) -> String {
+        guard documents.indices.contains(index) else { return "" }
+        let bytes = documents[index].count
+        let formatter = ByteCountFormatter()
+        formatter.countStyle = .file
+        return formatter.string(fromByteCount: Int64(bytes))
     }
     
     // MARK: Insert checklist item
@@ -369,6 +476,8 @@ struct SaveTaskScreen: View {
             dueDate: dueDate,
             notify: notify,
             images: images,
+            documents: documents,
+            documentNames: documentNames,
             color: color,
             checklist: checklist
         )
@@ -409,6 +518,8 @@ struct SaveTaskScreen: View {
         task.dueDate = dueDate
         task.notify = notify
         task.images = images
+        task.documents = documents
+        task.documentNames = documentNames
         task.color = color
         
         let oldItems = task.checklistItems ?? []

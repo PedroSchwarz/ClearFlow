@@ -29,6 +29,8 @@ struct HomeScreen: View {
     
     @State private var search: String = ""
     
+    @State private var showAISuggestions: Bool = false
+    
     private var selectedDateTasks: [TaskItem] {
         return tasks.filter { Calendar.current.isDate($0.dueDate, inSameDayAs: selectedDate) }
     }
@@ -267,6 +269,7 @@ struct HomeScreen: View {
                 
                 ToolbarItem {
                     Button {
+                        showAISuggestions = true
                     } label: {
                         Image(systemName: "sparkles")
                     }
@@ -281,6 +284,9 @@ struct HomeScreen: View {
                     }
                     .disabled(hasReachedTasksLimitsForToday)
                 }
+            }
+            .sheet(isPresented: $showAISuggestions) {
+                AISuggestionSheet(selectedDate: selectedDate)
             }
             .if(subscriptionService.isPremium) {
                 $0

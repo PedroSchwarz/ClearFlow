@@ -7,6 +7,7 @@
 
 import SwiftUI
 import SwiftData
+import QuickLook
 
 struct TaskScreen: View {
     @Environment(\.modelContext) private var modelContext
@@ -19,6 +20,7 @@ struct TaskScreen: View {
     @State private var showDuplicationConfirmation: Bool = false
     @State private var showImageCarousel = false
     @State private var selectedImageIndex = 0
+    @State private var previewDocumentURL: URL? = nil
     
     private var canDuplicate: Bool {
         Calendar.current.isDate(task.dueDate, equalTo: duplicateDate, toGranularity: .minute) == false
@@ -41,6 +43,7 @@ struct TaskScreen: View {
                     .font(.largeTitle.bold())
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
+                    .listRowInsets(.top, .zero)
                 
                 HStack(spacing: 16) {
                     Button {
@@ -202,6 +205,44 @@ struct TaskScreen: View {
                     .listRowBackground(Color.clear)
                 }
                 
+                if task.documents.isEmpty == false {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Documents")
+                            .font(.title2)
+                        
+                        ForEach(Array(task.documentNames.enumerated()), id: \.offset) { index, name in
+                            Button {
+                                previewDocument(at: index)
+                            } label: {
+                                HStack(spacing: 12) {
+                                    Image(systemName: "doc.text.fill")
+                                        .font(.title2)
+                                        .foregroundStyle(.secondary)
+                                        .frame(width: 32)
+                                    
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(name)
+                                            .font(.callout.weight(.medium))
+                                            .lineLimit(1)
+                                        
+                                        Text(documentSizeString(for: index))
+                                            .font(.caption)
+                                            .foregroundStyle(.secondary)
+                                    }
+                                    
+                                    Spacer()
+                                }
+                                .padding(12)
+                                .background(Color(.systemGray6), in: .rect(cornerRadius: 12))
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(subscriptionService.isPremium == false)
+                        }
+                    }
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+                }
+                
                 if task.notNullChecklist.isEmpty == false {
                     VStack(alignment: .leading) {
                         Text("Checklist")
@@ -260,6 +301,7 @@ struct TaskScreen: View {
                 selectedIndex: $selectedImageIndex
             )
         }
+        .quickLookPreview($previewDocumentURL)
         .toolbar {
             ToolbarItem {
                 Button {
@@ -275,6 +317,28 @@ struct TaskScreen: View {
                 }
             }
         }
+    }
+    
+    // MARK: Document size helper
+    
+    private func documentSizeString(for index: Int) -> String {
+        guard task.documents.indices.contains(index) else { return "" }
+        let bytes = task.documents[index].count
+        let formatter = ByteCountFormatter()
+        formatter.countStyle = .file
+        return formatter.string(fromByteCount: Int64(bytes))
+    }
+    
+    // MARK: Preview document
+    
+    private func previewDocument(at index: Int) {
+        guard task.documents.indices.contains(index) else { return }
+        let data = task.documents[index]
+        let name = task.documentNames.indices.contains(index) ? task.documentNames[index] : "document.pdf"
+        
+        let tempURL = FileManager.default.temporaryDirectory.appendingPathComponent(name)
+        try? data.write(to: tempURL)
+        previewDocumentURL = tempURL
     }
     
     // MARK: Duplicate task
@@ -294,6 +358,8 @@ struct TaskScreen: View {
             dueDate: duplicateDate,
             notify: task.notify,
             images: task.images,
+            documents: task.documents,
+            documentNames: task.documentNames,
             color: task.color,
             checklist: duplicateChecklist
         )
