@@ -10,6 +10,7 @@ import StoreKit
 
 struct SettingsScreen: View {
     @Environment(\.openURL) var openURL
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     
     @AppStorage("useFaceID") private var useFaceID: Bool = true
     
@@ -55,7 +56,7 @@ struct SettingsScreen: View {
                         
                         Button("Manage Subscription") {
                             if let url = URL(string: "https://apps.apple.com/account/subscriptions") {
-                                UIApplication.shared.open(url)
+                                openURL(url)
                             }
                         }
                         .font(.footnote)
@@ -150,8 +151,17 @@ struct SettingsScreen: View {
         .sheet(isPresented: $showSubscriptionSheet) {
             SubscriptionSheet()
         }
-        .fullScreenCover(isPresented: $showTutorial) {
-            TutorialScreen(showActions: false)
+        .if(horizontalSizeClass == .regular) {
+            $0
+                .sheet(isPresented: $showTutorial) {
+                    TutorialScreen(showActions: false)
+                }
+        }
+        .if(horizontalSizeClass == .compact) {
+            $0
+                .fullScreenCover(isPresented: $showTutorial) {
+                    TutorialScreen(showActions: false)
+                }
         }
     }
 }

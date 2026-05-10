@@ -11,6 +11,7 @@ import QuickLook
 
 struct TaskScreen: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     
     @Bindable private var subscriptionService = SubscriptionsService.shared
     
@@ -173,7 +174,7 @@ struct TaskScreen: View {
                         Text("Images")
                             .font(.title2)
                         
-                        LazyVGrid(columns: .init(repeating: .init(.flexible(), spacing: 16), count: 2), spacing: 16) {
+                        LazyVGrid(columns: .init(repeating: .init(.flexible(), spacing: 16), count: horizontalSizeClass == .regular ? 4 : 2), spacing: 16) {
                             ForEach(Array(task.images.enumerated()), id: \.offset) { index, data in
                                 Button {
                                     viewModel.selectedImageIndex = index

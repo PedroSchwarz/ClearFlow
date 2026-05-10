@@ -1,0 +1,214 @@
+//
+//  TaskListContent.swift
+//  ClearFlow
+//
+//  Created by Pedro Schwarz Rodrigues on 10/05/26.
+//
+
+import SwiftUI
+import SwiftData
+
+struct TaskListContent: View {
+    @Environment(\.modelContext) private var modelContext
+    
+    let tasks: [TaskItem]
+    @Bindable var viewModel: HomeViewModel
+    @Bindable var subscriptionService: SubscriptionsService
+    let onRouteSelected: (Route) -> Void
+    
+    private var selectedDateTasks: [TaskItem] {
+        viewModel.selectedDateTasks(from: tasks)
+    }
+    
+    private var filteredTasks: [TaskItem] {
+        viewModel.filteredTasks(from: tasks)
+    }
+    
+    private var hasReachedTasksLimitsForToday: Bool {
+        viewModel.hasReachedTasksLimit(from: tasks, isPremium: subscriptionService.isPremium)
+    }
+    
+    var body: some View {
+        ScrollViewReader { scroll in
+            ZStack(alignment: .bottomTrailing) {
+                List {
+                    if subscriptionService.isPremium {
+                        CalendarPageView(selectedDate: viewModel.selectedDate, tasksPerDay: viewModel.tasksPerDay(from: tasks)) { viewModel.selectDate($0) }
+                            .sensoryFeedback(.impact, trigger: viewModel.selectedDate)
+                            .frame(height: 100)
+                            .listRowSeparator(.hidden)
+                            .listRowBackground(Color.clear)
+                            .listRowInsets([.leading, .trailing, .bottom], .zero)
+                            .id("calendar-page")
+                            .onAppear { viewModel.showScrollToTop = false }
+                            .onDisappear { viewModel.showScrollToTop = true }
+                    }
+                    
+                    if selectedDateTasks.isEmpty == false {
+                        if hasReachedTasksLimitsForToday {
+                            Button {
+                                onRouteSelected(.settings)
+                            } label: {
+                                Text("Unlock unlimited tasks—past, present, and future—and more with a Premium subscription.")
+                                    .foregroundStyle(.secondary)
+                            }
+                            .buttonStyle(.plain)
+                            .listRowSeparator(.hidden)
+                            .listRowBackground(Color.clear)
+                        }
+                        
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack(alignment: .bottom) {
+                                Text("Current Progress")
+                                    .font(.title3.bold())
+                                
+                                Spacer()
+                                
+                                if subscriptionService.isPremium == false {
+                                    Text("**\(selectedDateTasks.count)/10**")
+                                        .font(.callout)
+                                        .foregroundStyle(.secondary)
+                                        .monospaced()
+                                }
+                            }
+                            
+                            if viewModel.completedTasksCount(from: tasks) == viewModel.totalTasksCount(from: tasks) {
+                                Text("All tasks completed")
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                            } else {
+                                Text("**\(viewModel.completedTasksCount(from: tasks))** of \(viewModel.totalTasksCount(from: tasks)) completed")
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
+                        .transition(.opacity)
+                        .animation(.bouncy, value: viewModel.selectedDate)
+                        
+                        ForEach(filteredTasks) { task in
+                            Button {
+                                onRouteSelected(.task(task: task))
+                            } label: {
+                                VStack(alignment: .leading) {
+                                    HStack(alignment: .top) {
+                                        Text(task.title)
+                                            .font(.headline)
+                                            .strikethrough(task.completed)
+                                        
+                                        Spacer(minLength: 32)
+                                        
+                                        Image(systemName: "circle.fill")
+                                            .foregroundStyle(task.color)
+                                            .shadow(radius: 2)
+                                    }
+                                    
+                                    if task.notes.isEmpty == false {
+                                        Text(task.notes)
+                                            .font(.subheadline)
+                                            .foregroundStyle(.secondary)
+                                            .lineLimit(2)
+                                    }
+                                    
+                                    HStack(spacing: 6) {
+                                        if task.completed {
+                                            Text("Completed")
+                                                .font(.system(size: 16))
+                                                .foregroundStyle(.green)
+                                        } else {
+                                            Text("Due time:")
+                                                .font(.system(size: 16))
+                                            
+                                            Text(task.dueDate, format: .dateTime.hour().minute())
+                                                .font(.system(size: 16).bold())
+                                                .foregroundStyle(task.isOverdue ? .red : .primary)
+                                        }
+                                        
+                                        Spacer(minLength: 32)
+                                        
+                                        if task.hasChecklistItems {
+                                            ProgressView(value: task.completedChecklistItems, total: task.totalChecklistItems)
+                                                .tint(.green)
+                                                .frame(width: 64)
+                                        }
+                                    }
+                                    .padding(.top, 4)
+                                }
+                                .swipeActions(edge: .leading) {
+                                    Button(task.completed ? "Mark Incomplete" : "Mark Complete",
+                                           systemImage: task.completed ? "xmark" : "checkmark") {
+                                        viewModel.toggleCompleteTask(task: task, context: modelContext)
+                                    }
+                                    .tint(task.completed ? .orange : .green)
+                                    
+                                    Button("Edit", systemImage: "pencil") {
+                                        onRouteSelected(.saveTask(task: task))
+                                    }
+                                    .tint(.blue)
+                                }
+                                .contentShape(.rect)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        .onDelete(perform: deleteTask(for:))
+                        .listRowBackground(Color.clear)
+                        .transition(.opacity)
+                        .animation(.bouncy, value: viewModel.selectedDate)
+                    }
+                }
+                .listStyle(.plain)
+                .scrollIndicators(.hidden)
+                .transition(.opacity)
+                .animation(.bouncy, value: viewModel.selectedDate)
+                .overlay {
+                    if selectedDateTasks.isEmpty {
+                        ContentUnavailableView {
+                            Label("All clear for \(viewModel.allClearTitle)", systemImage: "checkmark.circle")
+                        } description: {
+                            Text("You have no tasks scheduled.\nTake a moment to relax or plan ahead.")
+                                .multilineTextAlignment(.center)
+                        }
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
+                        .transition(.opacity)
+                        .animation(.bouncy, value: viewModel.selectedDate)
+                    }
+                }
+                
+                if subscriptionService.isPremium {
+                    Button {
+                        withAnimation {
+                            scroll.scrollTo("calendar-page", anchor: .top)
+                        }
+                    } label: {
+                        Image(systemName: "chevron.up")
+                    }
+                    .controlSize(.large)
+                    .buttonBorderShape(.circle)
+                    .buttonStyle(.glass)
+                    .scaleEffect(viewModel.showScrollToTop ? 1 : 0)
+                    .animation(.smooth, value: viewModel.showScrollToTop)
+                }
+            }
+        }
+    }
+    
+    // MARK: Delete task
+    
+    private func deleteTask(for offsets: IndexSet) {
+        for index in offsets {
+            let task = filteredTasks[index]
+            viewModel.deleteTask(task: task, context: modelContext)
+        }
+    }
+}
+
+#Preview {
+    TaskListContent(
+        tasks: [],
+        viewModel: HomeViewModel(),
+        subscriptionService: .shared,
+        onRouteSelected: { _ in }
+    )
+}

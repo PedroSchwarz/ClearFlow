@@ -12,6 +12,7 @@ import UniformTypeIdentifiers
 struct SaveTaskScreen: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     
     @Bindable private var subscriptionService = SubscriptionsService.shared
     
@@ -251,7 +252,8 @@ struct SaveTaskScreen: View {
     @ViewBuilder
     private var imageGrid: some View {
         if viewModel.images.isEmpty == false {
-            let columns = [GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16)]
+            let columnCount = horizontalSizeClass == .regular ? 4 : 2
+            let columns = Array(repeating: GridItem(.flexible(), spacing: 16), count: columnCount)
             
             LazyVGrid(columns: columns, spacing: 16) {
                 ForEach(Array(viewModel.images.enumerated()), id: \.offset) { index, data in

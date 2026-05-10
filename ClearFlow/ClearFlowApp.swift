@@ -51,7 +51,7 @@ struct ClearFlowApp: App {
                 if viewModel.isLoading {
                     SplashScreen()
                 } else if viewModel.isAuthenticated {
-                    HomeScreen()
+                    AdaptiveHomeScreen()
                 } else {
                     UnlockAppScreen {
                         Task {
