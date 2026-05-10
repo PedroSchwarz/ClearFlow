@@ -252,8 +252,7 @@ struct SaveTaskScreen: View {
     @ViewBuilder
     private var imageGrid: some View {
         if viewModel.images.isEmpty == false {
-            let columnCount = horizontalSizeClass == .regular ? 4 : 2
-            let columns = Array(repeating: GridItem(.flexible(), spacing: 16), count: columnCount)
+            let columns = Array(repeating: GridItem(.flexible(), spacing: 16), count: 2)
             
             LazyVGrid(columns: columns, spacing: 16) {
                 ForEach(Array(viewModel.images.enumerated()), id: \.offset) { index, data in
@@ -265,7 +264,7 @@ struct SaveTaskScreen: View {
     
     private func imageGridItem(index: Int, data: Data) -> some View {
         ZStack(alignment: .topTrailing) {
-            ImagePreview(data: data, maxHeight: 100)
+            ImagePreview(data: data, maxHeight: horizontalSizeClass == .regular ? 150 : 100)
             
             Button("Remove Image", systemImage: "xmark.circle") {
                 viewModel.removeImage(at: index)

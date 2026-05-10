@@ -82,6 +82,17 @@ struct SplitHomeScreen: View {
             TutorialScreen(showActions: true)
                 .interactiveDismissDisabled(true)
         }
+        .onChange(of: tasks) {
+            guard let route = selectedRoute else { return }
+            switch route {
+            case .task(let task), .saveTask(.some(let task)):
+                if !tasks.contains(where: { $0.id == task.id }) {
+                    selectedRoute = nil
+                }
+            default:
+                break
+            }
+        }
         .onAppear { updateAppCycleAndRequestReview() }
     }
     
@@ -95,14 +106,35 @@ struct SplitHomeScreen: View {
                 TaskScreen(task: task) {
                     selectedRoute = .saveTask(task: task)
                 }
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Close", systemImage: "xmark") {
+                            selectedRoute = nil
+                        }
+                    }
+                }
             }
         case .saveTask(let task):
             NavigationStack {
                 SaveTaskScreen(task: task)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("Close", systemImage: "xmark") {
+                                selectedRoute = nil
+                            }
+                        }
+                    }
             }
         case .settings:
             NavigationStack {
                 SettingsScreen()
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("Close", systemImage: "xmark") {
+                                selectedRoute = nil
+                            }
+                        }
+                    }
             }
         }
     }

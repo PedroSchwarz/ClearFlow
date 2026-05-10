@@ -174,13 +174,13 @@ struct TaskScreen: View {
                         Text("Images")
                             .font(.title2)
                         
-                        LazyVGrid(columns: .init(repeating: .init(.flexible(), spacing: 16), count: horizontalSizeClass == .regular ? 4 : 2), spacing: 16) {
+                        LazyVGrid(columns: .init(repeating: .init(.flexible(), spacing: 16), count: 2), spacing: 16) {
                             ForEach(Array(task.images.enumerated()), id: \.offset) { index, data in
                                 Button {
                                     viewModel.selectedImageIndex = index
                                     viewModel.showImageCarousel = true
                                 } label: {
-                                    ImagePreview(data: data, maxHeight: 100)
+                                    ImagePreview(data: data, maxHeight: horizontalSizeClass == .regular ? 150 : 100)
                                         .contentShape(.rect)
                                 }
                                 .buttonStyle(.plain)
