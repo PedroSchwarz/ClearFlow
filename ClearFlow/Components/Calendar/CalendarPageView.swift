@@ -113,7 +113,7 @@ public struct CalendarPageView: View {
                 .font(.title2)
                 .padding(.horizontal)
                 
-                ScrollView(.horizontal, showsIndicators: false) {
+                ScrollView(.horizontal) {
                     LazyHStack(spacing: .zero) {
                         ForEach(viewModel.weeks) { week in
                             WeekRowView(week: week, selectedDate: selectedDate, tasksPerDay: tasksPerDay, onDayTap: onDayTap)
@@ -123,6 +123,7 @@ public struct CalendarPageView: View {
                     }
                     .scrollTargetLayout()
                 }
+                .scrollIndicators(.hidden)
                 .scrollTargetBehavior(.paging)
                 .scrollPosition(id: $viewModel.currentWeekID)
                 .onChange(of: viewModel.currentWeekID) { _, newID in

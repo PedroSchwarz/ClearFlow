@@ -11,16 +11,24 @@ import StoreKit
 struct SettingsScreen: View {
     @Environment(\.openURL) var openURL
     
+    @AppStorage("useFaceID") private var useFaceID: Bool = true
+    
     let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String
     
     @Bindable private var subscriptionService = SubscriptionsService.shared
-//    @State private var showTutorial: Bool = false
-//    @State private var showPremiumTutorial: Bool = false
+    @State private var showTutorial: Bool = false
     @State private var showSubscriptionSheet:Bool = false
     
     var body: some View {
         ScreenBackground {
             Form {
+                Section {
+                    Toggle("Enable FaceID", isOn: $useFaceID)
+                } header: {
+                    Text("Security")
+                        .font(.title)
+                }
+                
                 Section {
                     if subscriptionService.isLoading {
                         HStack {
@@ -111,24 +119,13 @@ struct SettingsScreen: View {
                 
                 Section {
                     Button {
-//                            showTutorial = true
+                        showTutorial = true
                     } label: {
                         Text("App Tutorial")
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
-                    
-                    if subscriptionService.isPremium {
-                        Button {
-//                                showPremiumTutorial = true
-                        } label: {
-                            Text("Premium Tutorial")
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .contentShape(.rect)
-                        }
-                        .buttonStyle(.plain)
-                    }
                 } header: {
                     Text("Tutorials")
                         .font(.title)
@@ -153,11 +150,8 @@ struct SettingsScreen: View {
         .sheet(isPresented: $showSubscriptionSheet) {
             SubscriptionSheet()
         }
-//        .fullScreenCover(isPresented: $showTutorial) {
-//            TutorialScreen(showActions: false)
-//        }
-//        .fullScreenCover(isPresented: $showPremiumTutorial) {
-//            PremiumTutorialScreen(showActions: false)
-//        }
+        .fullScreenCover(isPresented: $showTutorial) {
+            TutorialScreen(showActions: false)
+        }
     }
 }

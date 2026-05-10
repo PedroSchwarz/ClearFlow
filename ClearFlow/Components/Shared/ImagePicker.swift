@@ -85,18 +85,20 @@ struct MultiImagePicker: View {
                     rawData.append(data)
                 }
                 
-                let compressed = await withTaskGroup(of: Data?.self, returning: [Data].self) { group in
-                    for data in rawData {
-                        group.addTask {
-                            compressImageData(data)
+                let compressed = await Task.detached {
+                    await withTaskGroup(of: Data?.self, returning: [Data].self) { group in
+                        for data in rawData {
+                            group.addTask {
+                                compressImageData(data)
+                            }
                         }
+                        var results: [Data] = []
+                        for await result in group {
+                            if let result { results.append(result) }
+                        }
+                        return results
                     }
-                    var results: [Data] = []
-                    for await result in group {
-                        if let result { results.append(result) }
-                    }
-                    return results
-                }
+                }.value
                 
                 selectedImages = []
                 onImagesChanged(images + compressed)

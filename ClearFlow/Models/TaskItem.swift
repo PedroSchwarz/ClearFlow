@@ -23,6 +23,8 @@ final class TaskItem: Identifiable {
     @Relationship(deleteRule: .cascade, inverse: \Checklist.task)
     var checklistItems: [Checklist]? = []
     
+    #Index<TaskItem>([\.dueDate, \.completed])
+    
     var hasChecklistItems: Bool {
         !(checklistItems?.isEmpty ?? true)
     }
@@ -67,7 +69,6 @@ final class TaskItem: Identifiable {
         color: Color = .primary,
         checklist: [Checklist] = []
     ) {
-        self.id = UUID()
         self.title = title
         self.notes = notes
         self.images = images

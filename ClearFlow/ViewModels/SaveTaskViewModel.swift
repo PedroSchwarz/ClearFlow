@@ -1,0 +1,306 @@
+//
+//  SaveTaskViewModel.swift
+//  ClearFlow
+//
+//  Created by Pedro Schwarz Rodrigues on 09/05/26.
+//
+
+import SwiftUI
+import SwiftData
+
+@MainActor
+@Observable
+final class SaveTaskViewModel {
+    var title: String = ""
+    var dueDate: Date = .now
+    var notify: Bool = false
+    var notes: String = ""
+    var images: [Data] = []
+    var documents: [Data] = []
+    var documentNames: [String] = []
+    var color: Color = .white
+    var checklist: [Checklist] = []
+    var editingChecklistItem: Checklist? = nil
+    var checklistTitle: String = ""
+    var showDocumentPicker: Bool = false
+    private(set) var isSaving: Bool = false
+    
+    let task: TaskItem?
+    
+    private let notificationService: NotificationService
+    
+    init(task: TaskItem?, notificationService: NotificationService? = nil) {
+        self.task = task
+        self.notificationService = notificationService ?? NotificationService.shared
+        
+        if let item = task {
+            title = item.title
+            dueDate = item.dueDate
+            notes = item.notes
+            notify = item.notify
+            images = item.images
+            documents = item.documents
+            documentNames = item.documentNames
+            color = item.color
+            checklist = item.notNullChecklist.sorted(by: { $0.order < $1.order })
+        }
+    }
+    
+    // MARK: Computed Properties
+    
+    var sortedChecklist: [Checklist] {
+        checklist.sorted(by: { $0.order < $1.order })
+    }
+    
+    var hasChecklistItems: Bool {
+        checklist.isEmpty == false
+    }
+    
+    var completedChecklistItems: Float {
+        Float(checklist.filter(\.completed).count)
+    }
+    
+    var totalChecklistItems: Float {
+        Float(checklist.count)
+    }
+    
+    var isFormValid: Bool {
+        title.isEmpty == false && isSaving == false
+    }
+    
+    var isEditing: Bool {
+        task != nil
+    }
+    
+    func hasReachedChecklistLimit(isPremium: Bool) -> Bool {
+        editingChecklistItem == nil && isPremium == false && checklist.count >= 5
+    }
+    
+    var canNotify: Bool {
+        dueDate.timeIntervalSince(.now) >= 5 * 60
+    }
+    
+    // MARK: Document Helpers
+    
+    func documentSizeString(for index: Int) -> String {
+        guard documents.indices.contains(index) else { return "" }
+        let bytes = documents[index].count
+        let formatter = ByteCountFormatter()
+        formatter.countStyle = .file
+        return formatter.string(fromByteCount: Int64(bytes))
+    }
+    
+    func handleImportedDocuments(_ result: Result<[URL], Error>) {
+        switch result {
+        case .success(let urls):
+            for url in urls {
+                guard url.startAccessingSecurityScopedResource() else { continue }
+                defer { url.stopAccessingSecurityScopedResource() }
+                
+                if let data = try? Data(contentsOf: url) {
+                    documents.append(data)
+                    documentNames.append(url.lastPathComponent)
+                }
+            }
+        case .failure:
+            break
+        }
+    }
+    
+    func removeDocument(at index: Int) {
+        guard documents.indices.contains(index) else { return }
+        withAnimation {
+            documents.remove(at: index)
+            documentNames.remove(at: index)
+        }
+    }
+    
+    // MARK: Image Actions
+    
+    func removeImage(at index: Int) {
+        guard images.indices.contains(index) else { return }
+        withAnimation {
+            _ = images.remove(at: index)
+        }
+    }
+    
+    // MARK: Checklist Actions
+    
+    func insertChecklistItem() {
+        withAnimation {
+            checklist.append(.init(title: checklistTitle, order: checklist.count + 1))
+            checklistTitle = ""
+        }
+    }
+    
+    func updateChecklistItem() {
+        withAnimation {
+            guard let editingItem = editingChecklistItem else { return }
+            
+            let index = checklist.firstIndex(of: editingItem)
+            if let index = index {
+                checklist[index].title = checklistTitle
+                editingChecklistItem = nil
+                checklistTitle = ""
+            }
+        }
+    }
+    
+    func toggleChecklistItemCompleted(checklistItem: Checklist) {
+        withAnimation {
+            let index = checklist.firstIndex(of: checklistItem)
+            if let index = index {
+                checklist[index].completed.toggle()
+            }
+        }
+    }
+    
+    func reorderChecklistItems(from source: IndexSet, to destination: Int) {
+        var sorted = checklist.sorted(by: { $0.order < $1.order })
+        sorted.move(fromOffsets: source, toOffset: destination)
+        for (index, item) in sorted.enumerated() {
+            item.order = index + 1
+        }
+        
+        withAnimation {
+            checklist = sorted
+        }
+    }
+    
+    func deleteChecklistItems(at offsets: IndexSet) {
+        withAnimation {
+            for index in offsets {
+                checklist = checklist.sorted(by: { $0.order < $1.order }).filter { $0 != checklist[index] }
+            }
+        }
+    }
+    
+    func selectChecklistItem(_ item: Checklist) {
+        withAnimation {
+            if editingChecklistItem?.id == item.id {
+                editingChecklistItem = nil
+                checklistTitle = ""
+            } else {
+                editingChecklistItem = item
+                checklistTitle = item.title
+            }
+        }
+    }
+    
+    func handleDueDateChange() {
+        if notify && canNotify == false {
+            notify = false
+        }
+    }
+    
+    // MARK: Save Actions
+    
+    func save(context: ModelContext, dismiss: DismissAction) {
+        if isEditing {
+            updateTask(context: context, dismiss: dismiss)
+        } else {
+            createTask(context: context, dismiss: dismiss)
+        }
+    }
+    
+    private func createTask(context: ModelContext, dismiss: DismissAction) {
+        isSaving = true
+        
+        let taskItem = TaskItem(
+            title: title,
+            notes: notes,
+            dueDate: dueDate,
+            notify: notify,
+            images: images,
+            documents: documents,
+            documentNames: documentNames,
+            color: color,
+            checklist: checklist
+        )
+        
+        context.insert(taskItem)
+        
+        for item in checklist {
+            item.task = taskItem
+            context.insert(item)
+        }
+        
+        do {
+            try context.save()
+            
+            Task {
+                await notificationService.scheduleTaskReminder(for: taskItem)
+            }
+            
+            isSaving = false
+            
+            dismiss()
+        } catch {
+            print("Unable to create new task: \(error)")
+            
+            isSaving = false
+        }
+    }
+    
+    private func updateTask(context: ModelContext, dismiss: DismissAction) {
+        guard let task = task else { return }
+        
+        isSaving = true
+        
+        task.title = title
+        task.notes = notes
+        task.dueDate = dueDate
+        task.notify = notify
+        task.images = images
+        task.documents = documents
+        task.documentNames = documentNames
+        task.color = color
+        
+        let oldItems = task.checklistItems ?? []
+        let newItems = checklist
+        
+        let deletedItems = oldItems.filter { old in
+            !newItems.contains(where: { $0.id == old.id })
+        }
+        
+        for item in deletedItems {
+            context.delete(item)
+        }
+        
+        let insertedItems = newItems.filter { new in
+            !oldItems.contains(where: { $0.id == new.id })
+        }
+        
+        for item in insertedItems {
+            item.task = task
+            context.insert(item)
+        }
+        
+        for item in newItems {
+            if let existing = oldItems.first(where: { $0.id == item.id }) {
+                existing.title = item.title
+                existing.completed = item.completed
+                existing.order = item.order
+            }
+        }
+        
+        task.checklistItems = newItems
+        
+        do {
+            try context.save()
+            
+            Task {
+                notificationService.cancelTaskReminder(for: task)
+                await notificationService.scheduleTaskReminder(for: task)
+            }
+            
+            isSaving = false
+            
+            dismiss()
+        } catch {
+            print("Unable to update task: \(error)")
+            
+            isSaving = false
+        }
+    }
+}

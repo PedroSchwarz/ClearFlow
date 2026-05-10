@@ -15,66 +15,12 @@ struct SaveTaskScreen: View {
     
     @Bindable private var subscriptionService = SubscriptionsService.shared
     
-    @State private var isSaving: Bool = false
-    @State private var title: String = ""
-    @State private var dueDate: Date = .now
-    @State private var notify: Bool = false
-    @State private var notes: String = ""
-    @State private var images: [Data] = []
-    @State private var documents: [Data] = []
-    @State private var documentNames: [String] = []
-    @State private var showDocumentPicker: Bool = false
-    @State private var color: Color = .white
-    @State private var checklistItem: Checklist? = nil
-    @State private var checklistTitle: String = ""
-    @State private var checklist: [Checklist] = []
+    @State private var viewModel: SaveTaskViewModel
     
     @FocusState private var focused: Bool
     
-    let task: TaskItem?
-    
-    private var hasChecklistItems: Bool {
-        checklist.isEmpty == false
-    }
-    
-    private var completedChecklistItems: Float {
-        Float(checklist.filter(\.completed).count)
-    }
-    
-    private var totalChecklistItems: Float {
-        Float(checklist.count)
-    }
-    
-    private var isFormValid: Bool {
-        title.isEmpty == false && isSaving == false
-    }
-    
-    private var isEditing: Bool {
-        task != nil
-    }
-    
-    private var hasReachedChecklistLimit: Bool {
-        checklistItem == nil && subscriptionService.isPremium == false && checklist.count >= 5
-    }
-    
-    private var canNotify: Bool {
-        dueDate.timeIntervalSince(.now) >= 5 * 60
-    }
-    
     init(task: TaskItem? = nil) {
-        self.task = task
-        
-        if let item = task {
-            _title = .init(initialValue: item.title)
-            _dueDate = .init(initialValue: item.dueDate)
-            _notes = .init(initialValue: item.notes)
-            _notify = .init(initialValue: item.notify)
-            _images = .init(initialValue: item.images)
-            _documents = .init(initialValue: item.documents)
-            _documentNames = .init(initialValue: item.documentNames)
-            _color = .init(initialValue: item.color)
-            _checklist = .init(initialValue: item.notNullChecklist.sorted(by: { $0.order < $1.order }))
-        }
+        _viewModel = State(wrappedValue: SaveTaskViewModel(task: task))
     }
     
     var body: some View {
@@ -86,10 +32,10 @@ struct SaveTaskScreen: View {
                             Text("Title")
                                 .font(.title2)
                             
-                            ColorPicker("", selection: $color)
+                            ColorPicker("", selection: $viewModel.color)
                         }
                         
-                        TextField("Something Important", text: $title)
+                        TextField("Something Important", text: $viewModel.title)
                             .focused($focused)
                             .textInputAutocapitalization(.words)
                             .font(.body)
@@ -97,11 +43,11 @@ struct SaveTaskScreen: View {
                             .background(Color(.systemGray2), in: .rect(cornerRadius: 12).stroke(style: .init()))
                         
                         if subscriptionService.isPremium {
-                            DatePicker("Due Date", selection: $dueDate)
+                            DatePicker("Due Date", selection: $viewModel.dueDate)
                                 .font(.body)
                                 .datePickerStyle(.compact)
                         } else {
-                            DatePicker("Due Time", selection: $dueDate, displayedComponents: .hourAndMinute)
+                            DatePicker("Due Time", selection: $viewModel.dueDate, displayedComponents: .hourAndMinute)
                                 .font(.body)
                                 .datePickerStyle(.compact)
                         }
@@ -114,7 +60,7 @@ struct SaveTaskScreen: View {
                         Text("Notes")
                             .font(.title2)
                         
-                        TextField("Anything relevant for the task", text: $notes, axis: .vertical)
+                        TextField("Anything relevant for the task", text: $viewModel.notes, axis: .vertical)
                             .focused($focused)
                             .lineLimit(5...10)
                             .multilineTextAlignment(.leading)
@@ -123,11 +69,11 @@ struct SaveTaskScreen: View {
                             .padding()
                             .background(Color(.systemGray2), in: .rect(cornerRadius: 12).stroke(style: .init()))
                         
-                        Toggle(isOn: $notify) {
+                        Toggle(isOn: $viewModel.notify) {
                             Label {
                                 Text("Notify Me")
                             } icon: {
-                                Image(systemName: notify ? "bell.fill" : "bell")
+                                Image(systemName: viewModel.notify ? "bell.fill" : "bell")
                                     .resizable()
                                     .scaledToFit()
                                     .frame(width: 16, height: 16)
@@ -136,8 +82,8 @@ struct SaveTaskScreen: View {
                             .foregroundStyle(Color.accentColor)
                         }
                         .toggleStyle(.button)
-                        .disabled(canNotify == false)
-                        .opacity(canNotify == false ? 0.5 : 1)
+                        .disabled(viewModel.canNotify == false)
+                        .opacity(viewModel.canNotify == false ? 0.5 : 1)
                     }
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
@@ -152,7 +98,7 @@ struct SaveTaskScreen: View {
                                 .font(.title2)
                             
                             if subscriptionService.isPremium == false {
-                                Text("**\(checklist.count)**/5")
+                                Text("**\(viewModel.checklist.count)**/5")
                                     .font(.callout)
                                     .foregroundStyle(.secondary)
                                     .monospaced()
@@ -160,32 +106,32 @@ struct SaveTaskScreen: View {
                         }
                         
                         HStack(alignment: .center, spacing: 8) {
-                            TextField("A helpful step for the task", text: $checklistTitle)
+                            TextField("A helpful step for the task", text: $viewModel.checklistTitle)
                                 .focused($focused)
                                 .font(.body)
                                 .padding(16)
                                 .background(Color(.systemGray2), in: .rect(cornerRadius: 12).stroke(style: .init()))
                             
-                            Button {
-                                if checklistItem != nil {
-                                    updateChecklistItem()
+                            Button(viewModel.editingChecklistItem != nil ? "Update Item" : "Add Item",
+                                   systemImage: "checkmark") {
+                                if viewModel.editingChecklistItem != nil {
+                                    viewModel.updateChecklistItem()
                                 } else {
-                                    insertChecklistItem()
+                                    viewModel.insertChecklistItem()
                                 }
-                            } label: {
-                                Image(systemName: "checkmark")
                             }
+                            .labelStyle(.iconOnly)
                             .buttonBorderShape(.circle)
                             .buttonStyle(.glass)
                             .controlSize(.large)
                             .tint(.green)
-                            .disabled(checklistTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                            .disabled(viewModel.checklistTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                         }
-                        .disabled(hasReachedChecklistLimit)
+                        .disabled(viewModel.hasReachedChecklistLimit(isPremium: subscriptionService.isPremium))
                         
-                        if checklist.isEmpty == false {
-                            ProgressView(value: completedChecklistItems, total: totalChecklistItems)
-                                .animation(.snappy, value: completedChecklistItems)
+                        if viewModel.checklist.isEmpty == false {
+                            ProgressView(value: viewModel.completedChecklistItems, total: viewModel.totalChecklistItems)
+                                .animation(.snappy, value: viewModel.completedChecklistItems)
                                 .tint(.green)
                                 .padding([.trailing, .top], 8)
                         }
@@ -194,17 +140,11 @@ struct SaveTaskScreen: View {
                     .listRowBackground(Color.clear)
                     .id("checklist-input")
                     
-                    ForEach(checklist.sorted(by: { $0.order < $1.order })) { item in
+                    ForEach(viewModel.sortedChecklist) { item in
                         Button {
-                            withAnimation {
-                                if checklistItem?.id == item.id {
-                                    checklistItem = nil
-                                    checklistTitle = ""
-                                } else {
-                                    checklistItem = item
-                                    checklistTitle = item.title
-                                    proxy.scrollTo("checklist-input", anchor: .top)
-                                }
+                            viewModel.selectChecklistItem(item)
+                            if viewModel.editingChecklistItem != nil {
+                                proxy.scrollTo("checklist-input", anchor: .top)
                             }
                         } label: {
                             HStack(alignment: .center, spacing: 16) {
@@ -221,30 +161,25 @@ struct SaveTaskScreen: View {
                                 Spacer()
                             }
                             .swipeActions(edge: .leading) {
-                                Button {
-                                    toggleChecklistItemCompleted(checklistItem: item)
-                                } label: {
-                                    Image(systemName: item.completed ? "xmark" : "checkmark")
+                                Button(item.completed ? "Mark Incomplete" : "Mark Complete",
+                                       systemImage: item.completed ? "xmark" : "checkmark") {
+                                    viewModel.toggleChecklistItemCompleted(checklistItem: item)
                                 }
                                 .tint(item.completed ? .orange : .green)
                             }
                             .contentShape(.rect)
-                            .scaleEffect(checklistItem?.id == item.id ? 0.9 : 1.0)
+                            .scaleEffect(viewModel.editingChecklistItem?.id == item.id ? 0.9 : 1.0)
                         }
                         .buttonStyle(.plain)
                     }
-                    .onMove(perform: reorderChecklistItem(from:to:))
-                    .onDelete(perform: deleteChecklistItem(for:))
+                    .onMove(perform: viewModel.reorderChecklistItems)
+                    .onDelete(perform: viewModel.deleteChecklistItems)
                     .listRowBackground(Color.clear)
                     
                     Button {
-                        if isEditing {
-                            updateTask()
-                        } else {
-                            createTask()
-                        }
+                        viewModel.save(context: modelContext, dismiss: dismiss)
                     } label: {
-                        if isSaving {
+                        if viewModel.isSaving {
                             ProgressView()
                         } else {
                             Text("Save Task")
@@ -254,38 +189,24 @@ struct SaveTaskScreen: View {
                     }
                     .buttonStyle(.glass)
                     .tint(.green)
-                    .disabled(isFormValid == false)
+                    .disabled(viewModel.isFormValid == false)
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
                     .padding(.top)
                 }
                 .listStyle(.plain)
-                .scrollIndicators(.hidden)}
-        }
-        .onChange(of: dueDate, { _, newValue in
-            if notify && canNotify == false {
-                notify = false
+                .scrollIndicators(.hidden)
             }
-        })
+        }
+        .onChange(of: viewModel.dueDate) {
+            viewModel.handleDueDateChange()
+        }
         .fileImporter(
-            isPresented: $showDocumentPicker,
+            isPresented: $viewModel.showDocumentPicker,
             allowedContentTypes: [.pdf],
             allowsMultipleSelection: true
         ) { result in
-            switch result {
-            case .success(let urls):
-                for url in urls {
-                    guard url.startAccessingSecurityScopedResource() else { continue }
-                    defer { url.stopAccessingSecurityScopedResource() }
-                    
-                    if let data = try? Data(contentsOf: url) {
-                        documents.append(data)
-                        documentNames.append(url.lastPathComponent)
-                    }
-                }
-            case .failure:
-                break
-            }
+            viewModel.handleImportedDocuments(result)
         }
         .toolbar {
             ToolbarItem(placement: .keyboard) {
@@ -300,8 +221,8 @@ struct SaveTaskScreen: View {
                 }
             }
         }
-        .navigationTitle(isEditing ? "Update Task" : "Create Task")
-        .disabled(isSaving)
+        .navigationTitle(viewModel.isEditing ? "Update Task" : "Create Task")
+        .disabled(viewModel.isSaving)
     }
     
     // MARK: Images section
@@ -317,23 +238,23 @@ struct SaveTaskScreen: View {
                         .foregroundStyle(.secondary)
                 }
             } else {
-                MultiImagePicker(images: images) { images = $0 }
+                MultiImagePicker(images: viewModel.images) { viewModel.images = $0 }
                 
                 imageGrid
             }
         }
-        .animation(.snappy, value: images.count)
+        .animation(.snappy, value: viewModel.images.count)
         .listRowSeparator(.hidden)
         .listRowBackground(Color.clear)
     }
     
     @ViewBuilder
     private var imageGrid: some View {
-        if images.isEmpty == false {
+        if viewModel.images.isEmpty == false {
             let columns = [GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16)]
             
             LazyVGrid(columns: columns, spacing: 16) {
-                ForEach(Array(images.enumerated()), id: \.offset) { index, data in
+                ForEach(Array(viewModel.images.enumerated()), id: \.offset) { index, data in
                     imageGridItem(index: index, data: data)
                 }
             }
@@ -344,25 +265,17 @@ struct SaveTaskScreen: View {
         ZStack(alignment: .topTrailing) {
             ImagePreview(data: data, maxHeight: 100)
             
-            Button {
-                removeImage(at: index)
-            } label: {
-                Image(systemName: "xmark.circle")
-                    .font(.title3)
-                    .foregroundStyle(.red)
-                    .background(Circle().fill(Color(.systemGray6)).padding(3))
-                    .shadow(radius: 2)
-                    .contentShape(.circle)
+            Button("Remove Image", systemImage: "xmark.circle") {
+                viewModel.removeImage(at: index)
             }
+            .labelStyle(.iconOnly)
+            .font(.title3)
+            .foregroundStyle(.red)
+            .background(Circle().fill(Color(.systemGray6)).padding(3))
+            .shadow(radius: 2)
+            .contentShape(.circle)
             .buttonStyle(.plain)
             .offset(x: 6, y: -6)
-        }
-    }
-    
-    private func removeImage(at index: Int) {
-        guard images.indices.contains(index) else { return }
-        withAnimation {
-            _ = images.remove(at: index)
         }
     }
     
@@ -380,7 +293,7 @@ struct SaveTaskScreen: View {
                 }
             } else {
                 Button {
-                    showDocumentPicker = true
+                    viewModel.showDocumentPicker = true
                 } label: {
                     Text("Select Documents")
                         .frame(maxWidth: .infinity)
@@ -388,7 +301,7 @@ struct SaveTaskScreen: View {
                 }
                 .buttonStyle(.glass)
                 
-                ForEach(Array(documentNames.enumerated()), id: \.offset) { index, name in
+                ForEach(Array(viewModel.documentNames.enumerated()), id: \.offset) { index, name in
                     HStack(spacing: 12) {
                         Image(systemName: "doc.text.fill")
                             .font(.title2)
@@ -400,24 +313,19 @@ struct SaveTaskScreen: View {
                                 .font(.callout.weight(.medium))
                                 .lineLimit(1)
                             
-                            Text(documentSizeString(for: index))
+                            Text(viewModel.documentSizeString(for: index))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
                         
                         Spacer()
                         
-                        Button {
-                            guard documents.indices.contains(index) else { return }
-                            withAnimation {
-                                documents.remove(at: index)
-                                documentNames.remove(at: index)
-                            }
-                        } label: {
-                            Image(systemName: "xmark.circle")
-                                .font(.body)
-                                .foregroundStyle(.red)
+                        Button("Remove Document", systemImage: "xmark.circle") {
+                            viewModel.removeDocument(at: index)
                         }
+                        .labelStyle(.iconOnly)
+                        .font(.body)
+                        .foregroundStyle(.red)
                         .buttonStyle(.plain)
                     }
                     .padding(12)
@@ -425,183 +333,9 @@ struct SaveTaskScreen: View {
                 }
             }
         }
-        .animation(.snappy, value: documentNames.count)
+        .animation(.snappy, value: viewModel.documentNames.count)
         .listRowSeparator(.hidden)
         .listRowBackground(Color.clear)
-    }
-    
-    // MARK: Document size helper
-    
-    private func documentSizeString(for index: Int) -> String {
-        guard documents.indices.contains(index) else { return "" }
-        let bytes = documents[index].count
-        let formatter = ByteCountFormatter()
-        formatter.countStyle = .file
-        return formatter.string(fromByteCount: Int64(bytes))
-    }
-    
-    // MARK: Insert checklist item
-    
-    private func insertChecklistItem() {
-        withAnimation {
-            checklist.append(.init(title: checklistTitle, order: checklist.count + 1))
-            checklistTitle = ""
-        }
-    }
-    
-    // MARK: Update checklist item
-    
-    private func updateChecklistItem() {
-        withAnimation {
-            guard let checklistItem = checklistItem else { return }
-            
-            let index = checklist.firstIndex(of: checklistItem)
-            if let index = index {
-                self.checklist[index].title = checklistTitle
-                self.checklistItem = nil
-                self.checklistTitle = ""
-            }
-        }
-    }
-    
-    // MARK: Toogle checklist item
-    
-    private func toggleChecklistItemCompleted(checklistItem: Checklist) {
-        withAnimation {
-            let index = checklist.firstIndex(of: checklistItem)
-            if let index = index {
-                self.checklist[index].completed.toggle()
-            }
-        }
-    }
-    
-    // MARK: Reorder checklist item
-    
-    private func reorderChecklistItem(from source: IndexSet, to destination: Int) {
-        var sorted = checklist.sorted(by: { $0.order < $1.order })
-        sorted.move(fromOffsets: source, toOffset: destination)
-        for (index, item) in sorted.enumerated() {
-            item.order = index + 1
-        }
-        
-        withAnimation {
-            checklist = sorted
-        }
-    }
-    
-    // MARK: Delete checklist item
-    
-    private func deleteChecklistItem(for offsets: IndexSet) {
-        withAnimation {
-            for index in offsets {
-                checklist = checklist.sorted(by: { $0.order < $1.order }).filter { $0 != checklist[index] }
-            }
-        }
-    }
-    
-    // MARK: Create TaskItem and Checklist items
-    
-    private func createTask() {
-        isSaving = true
-        
-        let taskItem = TaskItem(
-            title: title,
-            notes: notes,
-            dueDate: dueDate,
-            notify: notify,
-            images: images,
-            documents: documents,
-            documentNames: documentNames,
-            color: color,
-            checklist: checklist
-        )
-        
-        for item in checklist {
-            item.task = taskItem
-            modelContext.insert(item)
-        }
-        
-        modelContext.insert(taskItem)
-        
-        do {
-            try modelContext.save()
-            
-            Task {
-                await NotificationService.shared.scheduleTaskReminder(for: taskItem)
-            }
-            
-            isSaving = false
-            
-            dismiss()
-        } catch {
-            print("Unable to create new task: \(error)")
-            
-            isSaving = false
-        }
-    }
-    
-    // MARK: Update Task and Checklist items
-    
-    private func updateTask() {
-        isSaving = true
-        
-        guard let task = task else { return }
-        
-        task.title = title
-        task.notes = notes
-        task.dueDate = dueDate
-        task.notify = notify
-        task.images = images
-        task.documents = documents
-        task.documentNames = documentNames
-        task.color = color
-        
-        let oldItems = task.checklistItems ?? []
-        let newItems = checklist
-        
-        let deletedItems = oldItems.filter { old in
-            !newItems.contains(where: { $0.id == old.id })
-        }
-        
-        for item in deletedItems {
-            modelContext.delete(item)
-        }
-        
-        let insertedItems = newItems.filter { new in
-            !oldItems.contains(where: { $0.id == new.id })
-        }
-        
-        for item in insertedItems {
-            item.task = task
-            modelContext.insert(item)
-        }
-        
-        for item in newItems {
-            if let existing = oldItems.first(where: { $0.id == item.id }) {
-                existing.title = item.title
-                existing.completed = item.completed
-                existing.order = item.order
-            }
-        }
-        
-        task.checklistItems = newItems
-        
-        do {
-            try modelContext.save()
-            
-            Task {
-                NotificationService.shared.cancelTaskReminder(for: task)
-                await NotificationService.shared.scheduleTaskReminder(for: task)
-            }
-            
-            isSaving = false
-            
-            dismiss()
-        } catch {
-            print("Unable to update task: \(error)")
-            
-            isSaving = false
-        }
     }
 }
 
