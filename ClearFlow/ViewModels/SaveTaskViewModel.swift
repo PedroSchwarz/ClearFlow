@@ -7,6 +7,7 @@
 
 import SwiftUI
 import SwiftData
+import WidgetKit
 
 @MainActor
 @Observable
@@ -232,6 +233,7 @@ final class SaveTaskViewModel {
                 await notificationService.scheduleTaskReminder(for: taskItem)
             }
             
+            WidgetCenter.shared.reloadAllTimelines()
             isSaving = false
             
             dismiss()
@@ -294,6 +296,7 @@ final class SaveTaskViewModel {
                 await notificationService.scheduleTaskReminder(for: task)
             }
             
+            WidgetCenter.shared.reloadAllTimelines()
             isSaving = false
             
             dismiss()

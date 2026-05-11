@@ -18,23 +18,9 @@ struct ClearFlowApp: App {
     private let notificationService = NotificationService.shared
     
     var sharedModelContainer: ModelContainer = {
-        let schema = Schema([TaskItem.self, Checklist.self])
-        let modelConfiguration = ModelConfiguration(
-            schema: schema,
-            isStoredInMemoryOnly: false,
-            cloudKitDatabase: .automatic
-        )
-
-        do {
-            let container = try ModelContainer(for: schema, configurations: [modelConfiguration])
-            
-            // Enable automatic merging of external changes
-            container.mainContext.autosaveEnabled = true
-            
-            return container
-        } catch {
-            fatalError("Could not create ModelContainer: \(error)")
-        }
+        let container = ModelContainerProvider.makeContainer()
+        container.mainContext.autosaveEnabled = true
+        return container
     }()
 
     private static let backgroundTaskIdentifier = "com.clearflow.taskReminder"

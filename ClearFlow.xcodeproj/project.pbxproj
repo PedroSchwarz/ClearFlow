@@ -9,12 +9,43 @@
 /* Begin PBXBuildFile section */
 		2169FFFD2F7DA44400A83446 /* StoreKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2169FFFC2F7DA44400A83446 /* StoreKit.framework */; };
 		2190577C2F84068200979F8C /* CLAUDE.md in Resources */ = {isa = PBXBuildFile; fileRef = 2190577B2F84068200979F8C /* CLAUDE.md */; };
+		21CFB1172FB12FB6004F2C4C /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 21CFB1162FB12FB6004F2C4C /* WidgetKit.framework */; };
+		21CFB1192FB12FB7004F2C4C /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 21CFB1182FB12FB7004F2C4C /* SwiftUI.framework */; };
+		21CFB12A2FB12FB8004F2C4C /* ClearFlowWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 21CFB1152FB12FB6004F2C4C /* ClearFlowWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		21CFB1282FB12FB8004F2C4C /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 219249102F7D9B8900347F38 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 21CFB1142FB12FB6004F2C4C;
+			remoteInfo = ClearFlowWidgetExtension;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		21CFB12F2FB12FB8004F2C4C /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				21CFB12A2FB12FB8004F2C4C /* ClearFlowWidgetExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		2169FFFC2F7DA44400A83446 /* StoreKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = StoreKit.framework; path = System/Library/Frameworks/StoreKit.framework; sourceTree = SDKROOT; };
 		2190577B2F84068200979F8C /* CLAUDE.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CLAUDE.md; sourceTree = "<group>"; };
 		219249182F7D9B8900347F38 /* ClearFlow.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ClearFlow.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		21CFB1152FB12FB6004F2C4C /* ClearFlowWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ClearFlowWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		21CFB1162FB12FB6004F2C4C /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
+		21CFB1182FB12FB7004F2C4C /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
+		21CFB13F2FB1300A004F2C4C /* ClearFlowWidgetExtensionDebug.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ClearFlowWidgetExtensionDebug.entitlements; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -25,6 +56,26 @@
 			);
 			target = 219249172F7D9B8900347F38 /* ClearFlow */;
 		};
+		21CFB12E2FB12FB8004F2C4C /* Exceptions for "ClearFlowWidget" folder in "ClearFlowWidgetExtension" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 21CFB1142FB12FB6004F2C4C /* ClearFlowWidgetExtension */;
+		};
+		21CFB1412FB1304D004F2C4C /* Exceptions for "ClearFlow" folder in "ClearFlowWidgetExtension" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Intents/AddTaskIntent.swift,
+				Intents/ClearFlowShortcuts.swift,
+				Intents/ShowTodayTasksIntent.swift,
+				Intents/ToggleTaskIntent.swift,
+				Models/Checklist.swift,
+				Models/TaskItem.swift,
+				Shared/ModelContainerProvider.swift,
+			);
+			target = 21CFB1142FB12FB6004F2C4C /* ClearFlowWidgetExtension */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -32,8 +83,17 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				219249252F7D9B8A00347F38 /* Exceptions for "ClearFlow" folder in "ClearFlow" target */,
+				21CFB1412FB1304D004F2C4C /* Exceptions for "ClearFlow" folder in "ClearFlowWidgetExtension" target */,
 			);
 			path = ClearFlow;
+			sourceTree = "<group>";
+		};
+		21CFB11A2FB12FB7004F2C4C /* ClearFlowWidget */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				21CFB12E2FB12FB8004F2C4C /* Exceptions for "ClearFlowWidget" folder in "ClearFlowWidgetExtension" target */,
+			);
+			path = ClearFlowWidget;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -47,6 +107,15 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		21CFB1122FB12FB6004F2C4C /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				21CFB1192FB12FB7004F2C4C /* SwiftUI.framework in Frameworks */,
+				21CFB1172FB12FB6004F2C4C /* WidgetKit.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -54,6 +123,8 @@
 			isa = PBXGroup;
 			children = (
 				2169FFFC2F7DA44400A83446 /* StoreKit.framework */,
+				21CFB1162FB12FB6004F2C4C /* WidgetKit.framework */,
+				21CFB1182FB12FB7004F2C4C /* SwiftUI.framework */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -61,7 +132,9 @@
 		2192490F2F7D9B8900347F38 = {
 			isa = PBXGroup;
 			children = (
+				21CFB13F2FB1300A004F2C4C /* ClearFlowWidgetExtensionDebug.entitlements */,
 				2192491A2F7D9B8900347F38 /* ClearFlow */,
+				21CFB11A2FB12FB7004F2C4C /* ClearFlowWidget */,
 				2169FFFB2F7DA44400A83446 /* Frameworks */,
 				219249192F7D9B8900347F38 /* Products */,
 				2190577B2F84068200979F8C /* CLAUDE.md */,
@@ -72,6 +145,7 @@
 			isa = PBXGroup;
 			children = (
 				219249182F7D9B8900347F38 /* ClearFlow.app */,
+				21CFB1152FB12FB6004F2C4C /* ClearFlowWidgetExtension.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -86,10 +160,12 @@
 				219249142F7D9B8900347F38 /* Sources */,
 				219249152F7D9B8900347F38 /* Frameworks */,
 				219249162F7D9B8900347F38 /* Resources */,
+				21CFB12F2FB12FB8004F2C4C /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				21CFB1292FB12FB8004F2C4C /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				2192491A2F7D9B8900347F38 /* ClearFlow */,
@@ -100,6 +176,28 @@
 			productName = ClearFlow;
 			productReference = 219249182F7D9B8900347F38 /* ClearFlow.app */;
 			productType = "com.apple.product-type.application";
+		};
+		21CFB1142FB12FB6004F2C4C /* ClearFlowWidgetExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 21CFB12B2FB12FB8004F2C4C /* Build configuration list for PBXNativeTarget "ClearFlowWidgetExtension" */;
+			buildPhases = (
+				21CFB1112FB12FB6004F2C4C /* Sources */,
+				21CFB1122FB12FB6004F2C4C /* Frameworks */,
+				21CFB1132FB12FB6004F2C4C /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				21CFB11A2FB12FB7004F2C4C /* ClearFlowWidget */,
+			);
+			name = ClearFlowWidgetExtension;
+			packageProductDependencies = (
+			);
+			productName = ClearFlowWidgetExtension;
+			productReference = 21CFB1152FB12FB6004F2C4C /* ClearFlowWidgetExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -112,6 +210,9 @@
 				LastUpgradeCheck = 2630;
 				TargetAttributes = {
 					219249172F7D9B8900347F38 = {
+						CreatedOnToolsVersion = 26.3;
+					};
+					21CFB1142FB12FB6004F2C4C = {
 						CreatedOnToolsVersion = 26.3;
 					};
 				};
@@ -135,6 +236,7 @@
 			projectRoot = "";
 			targets = (
 				219249172F7D9B8900347F38 /* ClearFlow */,
+				21CFB1142FB12FB6004F2C4C /* ClearFlowWidgetExtension */,
 			);
 		};
 /* End PBXProject section */
@@ -148,6 +250,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		21CFB1132FB12FB6004F2C4C /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -158,7 +267,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		21CFB1112FB12FB6004F2C4C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		21CFB1292FB12FB8004F2C4C /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 21CFB1142FB12FB6004F2C4C /* ClearFlowWidgetExtension */;
+			targetProxy = 21CFB1282FB12FB8004F2C4C /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		219249272F7D9B8A00347F38 /* Debug */ = {
@@ -360,6 +484,67 @@
 			};
 			name = Release;
 		};
+		21CFB12C2FB12FB8004F2C4C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CODE_SIGN_ENTITLEMENTS = ClearFlowWidgetExtensionDebug.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 4;
+				DEVELOPMENT_TEAM = H6DH8Y24TS;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = ClearFlowWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = ClearFlowWidget;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = br.com.pedroschwarz.ClearFlow.ClearFlowWidget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		21CFB12D2FB12FB8004F2C4C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 4;
+				DEVELOPMENT_TEAM = H6DH8Y24TS;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = ClearFlowWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = ClearFlowWidget;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = br.com.pedroschwarz.ClearFlow.ClearFlowWidget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -377,6 +562,15 @@
 			buildConfigurations = (
 				219249272F7D9B8A00347F38 /* Debug */,
 				219249282F7D9B8A00347F38 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		21CFB12B2FB12FB8004F2C4C /* Build configuration list for PBXNativeTarget "ClearFlowWidgetExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				21CFB12C2FB12FB8004F2C4C /* Debug */,
+				21CFB12D2FB12FB8004F2C4C /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
