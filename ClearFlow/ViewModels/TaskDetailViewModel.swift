@@ -7,6 +7,7 @@
 
 import SwiftUI
 import SwiftData
+import WidgetKit
 
 @MainActor
 @Observable
@@ -73,6 +74,7 @@ final class TaskDetailViewModel {
         
         do {
             try context.save()
+            WidgetCenter.shared.reloadAllTimelines()
         } catch {
             print("Error while toggling tasks completed status: \(error)")
         }
@@ -108,6 +110,7 @@ final class TaskDetailViewModel {
         
         do {
             try context.save()
+            WidgetCenter.shared.reloadAllTimelines()
             
             Task {
                 await notificationService.scheduleTaskReminder(for: duplicateTask)
@@ -149,6 +152,7 @@ final class TaskDetailViewModel {
         
         do {
             try context.save()
+            WidgetCenter.shared.reloadAllTimelines()
         } catch {
             print("Error while toggling checklist item: \(error)")
         }

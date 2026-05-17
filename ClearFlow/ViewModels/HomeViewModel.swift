@@ -7,6 +7,7 @@
 
 import SwiftUI
 import SwiftData
+import WidgetKit
 
 @MainActor
 @Observable
@@ -89,6 +90,7 @@ final class HomeViewModel {
         
         do {
             try context.save()
+            WidgetCenter.shared.reloadAllTimelines()
         } catch {
             print("Error while toggling complete for task: \(error)")
         }
@@ -103,6 +105,7 @@ final class HomeViewModel {
         
         do {
             try context.save()
+            WidgetCenter.shared.reloadAllTimelines()
         } catch {
             print("Error while deleting task: \(error)")
         }
