@@ -13,6 +13,6 @@ struct ClearFlowWidgetBundle: WidgetBundle {
     var body: some Widget {
         TodayTasksWidget()
         TaskProgressWidget()
-        TaskActivityConfiguration()
     }
 }
+    

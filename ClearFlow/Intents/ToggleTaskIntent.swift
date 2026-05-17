@@ -45,10 +45,9 @@ struct ToggleTaskIntent: AppIntent {
 
         WidgetCenter.shared.reloadAllTimelines()
 
-        // Update the Live Activity to reflect the new state
-        if let activity = Activity<TaskActivityAttributes>.activities.first(where: {
-            $0.attributes.taskID == taskID
-        }) {
+        // Update all Live Activities matching this task
+        let activities = Activity<TaskActivityAttributes>.activities
+        for activity in activities where activity.attributes.taskID == taskID {
             let updatedState = TaskActivityAttributes.ContentState(
                 isCompleted: task.completed,
                 completedChecklistItems: Int(task.completedChecklistItems),
@@ -57,7 +56,6 @@ struct ToggleTaskIntent: AppIntent {
             )
 
             if task.completed {
-                // Update first so the UI shows "completed", then end after a delay
                 let content = ActivityContent(state: updatedState, staleDate: .now)
                 await activity.update(content)
                 try? await Task.sleep(for: .seconds(2))
