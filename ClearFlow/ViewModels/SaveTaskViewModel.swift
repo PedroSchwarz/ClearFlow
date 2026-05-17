@@ -234,6 +234,11 @@ final class SaveTaskViewModel {
             }
             
             WidgetCenter.shared.reloadAllTimelines()
+            
+            if taskItem.notify {
+                LiveActivityService.shared.startActivity(for: taskItem)
+            }
+            
             isSaving = false
             
             dismiss()
@@ -297,6 +302,7 @@ final class SaveTaskViewModel {
             }
             
             WidgetCenter.shared.reloadAllTimelines()
+            LiveActivityService.shared.restartActivity(for: task)
             isSaving = false
             
             dismiss()

@@ -73,6 +73,12 @@ final class TaskDetailViewModel {
         
         do {
             try context.save()
+            
+            if task.completed {
+                LiveActivityService.shared.endActivityAsCompleted(for: task)
+            } else {
+                LiveActivityService.shared.startActivity(for: task)
+            }
         } catch {
             print("Error while toggling tasks completed status: \(error)")
         }
@@ -149,6 +155,7 @@ final class TaskDetailViewModel {
         
         do {
             try context.save()
+            LiveActivityService.shared.updateActivity(for: task)
         } catch {
             print("Error while toggling checklist item: \(error)")
         }

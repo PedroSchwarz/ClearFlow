@@ -73,6 +73,7 @@
 				Models/Checklist.swift,
 				Models/TaskItem.swift,
 				Shared/ModelContainerProvider.swift,
+				Shared/TaskActivityAttributes.swift,
 			);
 			target = 21CFB1142FB12FB6004F2C4C /* ClearFlowWidgetExtension */;
 		};
