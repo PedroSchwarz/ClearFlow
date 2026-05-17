@@ -22,12 +22,10 @@ struct FullScreenImageCarousel: View {
             .tabViewStyle(.page(indexDisplayMode: .automatic))
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button {
+                    Button("Close", systemImage: "xmark") {
                         dismiss()
-                    } label: {
-                        Image(systemName: "xmark")
-                            .foregroundStyle(.white)
                     }
+                    .foregroundStyle(.white)
                 }
                 
                 ToolbarItem(placement: .principal) {

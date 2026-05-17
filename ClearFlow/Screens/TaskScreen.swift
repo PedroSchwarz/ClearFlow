@@ -11,30 +11,20 @@ import QuickLook
 
 struct TaskScreen: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     
     @Bindable private var subscriptionService = SubscriptionsService.shared
     
-    @State private var isDuplicating: Bool = false
-    @State private var duplicate: Bool = false
-    @State private var duplicateDate: Date = .now
-    @State private var showDuplicationConfirmation: Bool = false
-    @State private var showImageCarousel = false
-    @State private var selectedImageIndex = 0
-    @State private var previewDocumentURL: URL? = nil
+    @State private var viewModel: TaskDetailViewModel
     
-    private var canDuplicate: Bool {
-        Calendar.current.isDate(task.dueDate, equalTo: duplicateDate, toGranularity: .minute) == false
-    }
-    
-    let task: TaskItem
     let onEdit: () -> Void
     
     init(task: TaskItem, onEdit: @escaping () -> Void) {
-        self.task = task
+        _viewModel = State(wrappedValue: TaskDetailViewModel(task: task))
         self.onEdit = onEdit
-        
-        _duplicateDate = .init(initialValue: task.dueDate)
     }
+    
+    private var task: TaskItem { viewModel.task }
     
     var body: some View {
         ScreenBackground {
@@ -47,7 +37,7 @@ struct TaskScreen: View {
                 
                 HStack(spacing: 16) {
                     Button {
-                        toggleTaskCompleted()
+                        viewModel.toggleTaskCompleted(context: modelContext)
                     } label: {
                         Label {
                             Text(task.completed ? "Mark as Incomplete" : "Mark as Complete")
@@ -87,10 +77,7 @@ struct TaskScreen: View {
                         Text(task.dueDate, format: .dateTime.hour().minute())
                             .font(.callout)
                             .bold()
-                            .if(task.isOverdue) {
-                                $0
-                                    .foregroundStyle(.red)
-                            }
+                            .foregroundStyle(task.isOverdue ? .red : .primary)
                     }
                         
                     if task.completed, let completedAt = task.completedAt {
@@ -131,11 +118,11 @@ struct TaskScreen: View {
                     
                     VStack(alignment: .leading, spacing: 12) {
                         HStack {
-                            Toggle(isOn: $duplicate) {
+                            Toggle(isOn: $viewModel.duplicate) {
                                 Label {
                                     Text("Duplicate Task")
                                 } icon: {
-                                    Image(systemName: duplicate ? "document.on.document.fill" : "document.on.document")
+                                    Image(systemName: viewModel.duplicate ? "document.on.document.fill" : "document.on.document")
                                         .resizable()
                                         .scaledToFit()
                                         .frame(width: 16, height: 16)
@@ -146,25 +133,25 @@ struct TaskScreen: View {
                             .toggleStyle(.button)
                             .disabled(subscriptionService.isPremium == false)
                             .opacity(subscriptionService.isPremium == false ? 0.5 : 1)
-                            .animation(.none, value: duplicate)
+                            .animation(.none, value: viewModel.duplicate)
                             
                             Spacer(minLength: 32)
                             
-                            if showDuplicationConfirmation {
+                            if viewModel.showDuplicationConfirmation {
                                 Image(systemName: "checkmark.circle")
                                     .foregroundStyle(.green)
                                     .transition(.opacity)
                             }
                         }
                         
-                        if duplicate {
-                            DatePicker("For date", selection: $duplicateDate)
+                        if viewModel.duplicate {
+                            DatePicker("For date", selection: $viewModel.duplicateDate)
                                 .font(.body)
                                 .datePickerStyle(.compact)
                                 .transition(.blurReplace)
                             
                             Button {
-                                duplicateTask()
+                                viewModel.duplicateTask(context: modelContext)
                             } label: {
                                 Text("Duplicate")
                                     .frame(maxWidth: .infinity)
@@ -172,12 +159,12 @@ struct TaskScreen: View {
                             }
                             .buttonStyle(.glass)
                             .tint(.green)
-                            .disabled(canDuplicate == false)
+                            .disabled(viewModel.canDuplicate == false)
                             .transition(.blurReplace)
                         }
                     }
-                    .animation(.smooth, value: duplicate)
-                    .disabled(isDuplicating)
+                    .animation(.smooth, value: viewModel.duplicate)
+                    .disabled(viewModel.isDuplicating)
                 }
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
@@ -190,10 +177,10 @@ struct TaskScreen: View {
                         LazyVGrid(columns: .init(repeating: .init(.flexible(), spacing: 16), count: 2), spacing: 16) {
                             ForEach(Array(task.images.enumerated()), id: \.offset) { index, data in
                                 Button {
-                                    selectedImageIndex = index
-                                    showImageCarousel = true
+                                    viewModel.selectedImageIndex = index
+                                    viewModel.showImageCarousel = true
                                 } label: {
-                                    ImagePreview(data: data, maxHeight: 100)
+                                    ImagePreview(data: data, maxHeight: horizontalSizeClass == .regular ? 150 : 100)
                                         .contentShape(.rect)
                                 }
                                 .buttonStyle(.plain)
@@ -212,7 +199,7 @@ struct TaskScreen: View {
                         
                         ForEach(Array(task.documentNames.enumerated()), id: \.offset) { index, name in
                             Button {
-                                previewDocument(at: index)
+                                viewModel.previewDocument(at: index)
                             } label: {
                                 HStack(spacing: 12) {
                                     Image(systemName: "doc.text.fill")
@@ -225,7 +212,7 @@ struct TaskScreen: View {
                                             .font(.callout.weight(.medium))
                                             .lineLimit(1)
                                         
-                                        Text(documentSizeString(for: index))
+                                        Text(viewModel.documentSizeString(for: index))
                                             .font(.caption)
                                             .foregroundStyle(.secondary)
                                     }
@@ -254,7 +241,8 @@ struct TaskScreen: View {
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
                     
-                    ForEach(task.notNullChecklist.sorted(by: { $0.order < $1.order })) { checklist in
+                    let sortedChecklist = task.notNullChecklist.sorted(by: { $0.order < $1.order })
+                    ForEach(sortedChecklist) { checklist in
                         HStack(alignment: .center, spacing: 16) {
                             Image(systemName: checklist.completed ? "circle.fill" : "circle")
                                 .resizable()
@@ -269,16 +257,15 @@ struct TaskScreen: View {
                             Spacer()
                         }
                         .swipeActions(edge: .leading) {
-                            Button {
-                                toggleChecklistItemCompleted(checklistItem: checklist)
-                            } label: {
-                                Image(systemName: checklist.completed ? "xmark" : "checkmark")
+                            Button(checklist.completed ? "Mark Incomplete" : "Mark Complete",
+                                   systemImage: checklist.completed ? "xmark" : "checkmark") {
+                                viewModel.toggleChecklistItemCompleted(checklistItem: checklist, context: modelContext)
                             }
                             .tint(checklist.completed ? .orange : .green)
                         }
                     }
-                    .onMove(perform: reorderChecklistItem(from:to:))
-                    .onDelete(perform: deleteChecklistItem(for:))
+                    .onMove { viewModel.reorderChecklistItems(from: $0, to: $1, context: modelContext) }
+                    .onDelete { viewModel.deleteChecklistItems(at: $0, context: modelContext) }
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
                 }
@@ -286,29 +273,19 @@ struct TaskScreen: View {
             .listStyle(.plain)
             .scrollIndicators(.hidden)
         }
-        .onChange(of: duplicate, { _, newValue in
-            if showDuplicationConfirmation && newValue {
-                showDuplicationConfirmation = false
-            }
-            
-            if newValue == false {
-                duplicateDate = task.dueDate
-            }
-        })
-        .fullScreenCover(isPresented: $showImageCarousel) {
+        .onChange(of: viewModel.duplicate) { _, newValue in
+            viewModel.handleDuplicateChange(newValue)
+        }
+        .fullScreenCover(isPresented: $viewModel.showImageCarousel) {
             FullScreenImageCarousel(
                 images: task.images,
-                selectedIndex: $selectedImageIndex
+                selectedIndex: $viewModel.selectedImageIndex
             )
         }
-        .quickLookPreview($previewDocumentURL)
+        .quickLookPreview($viewModel.previewDocumentURL)
         .toolbar {
             ToolbarItem {
-                Button {
-                    onEdit()
-                } label: {
-                    Image(systemName: "pencil")
-                }
+                Button("Edit Task", systemImage: "pencil", action: onEdit)
             }
             
             if subscriptionService.isPremium {
@@ -316,155 +293,6 @@ struct TaskScreen: View {
                     Text(task.dueDate, format: .dateTime.day().month().year())
                 }
             }
-        }
-    }
-    
-    // MARK: Document size helper
-    
-    private func documentSizeString(for index: Int) -> String {
-        guard task.documents.indices.contains(index) else { return "" }
-        let bytes = task.documents[index].count
-        let formatter = ByteCountFormatter()
-        formatter.countStyle = .file
-        return formatter.string(fromByteCount: Int64(bytes))
-    }
-    
-    // MARK: Preview document
-    
-    private func previewDocument(at index: Int) {
-        guard task.documents.indices.contains(index) else { return }
-        let data = task.documents[index]
-        let name = task.documentNames.indices.contains(index) ? task.documentNames[index] : "document.pdf"
-        
-        let tempURL = FileManager.default.temporaryDirectory.appendingPathComponent(name)
-        try? data.write(to: tempURL)
-        previewDocumentURL = tempURL
-    }
-    
-    // MARK: Duplicate task
-    
-    private func duplicateTask() {
-        isDuplicating = true
-        
-        var duplicateChecklist: [Checklist] = []
-        
-        for checklistItem in task.notNullChecklist {
-            duplicateChecklist.append(.init(title: checklistItem.title, order: checklistItem.order))
-        }
-        
-        let duplicateTask = TaskItem(
-            title: task.title,
-            notes: task.notes,
-            dueDate: duplicateDate,
-            notify: task.notify,
-            images: task.images,
-            documents: task.documents,
-            documentNames: task.documentNames,
-            color: task.color,
-            checklist: duplicateChecklist
-        )
-        
-        for item in duplicateChecklist {
-            item.task = duplicateTask
-            modelContext.insert(item)
-        }
-        
-        modelContext.insert(duplicateTask)
-        
-        do {
-            try modelContext.save()
-            
-            Task {
-                await NotificationService.shared.scheduleTaskReminder(for: duplicateTask)
-            }
-            
-            duplicate = false
-            duplicateDate = task.dueDate
-            showDuplicationConfirmation = true
-            
-            isDuplicating = false
-        } catch {
-            print("Unable to duplicate task: \(error)")
-            
-            isDuplicating = false
-        }
-    }
-    
-    // MARK: Toggle task complete status
-    
-    private func toggleTaskCompleted() {
-        withAnimation {
-            task.completed.toggle()
-            if task.completed {
-                task.completedAt = .now
-                NotificationService.shared.cancelTaskReminder(for: task)
-            } else {
-                task.completedAt = nil
-                Task {
-                    await NotificationService.shared.scheduleTaskReminder(for: task)
-                }
-            }
-        }
-        
-        do {
-            try modelContext.save()
-        } catch {
-            print("Error while toggling tasks completed status: \(error)")
-        }
-    }
-    
-    // MARK: Toggle checklist item
-    
-    private func toggleChecklistItemCompleted(checklistItem: Checklist) {
-        withAnimation {
-            let index = task.notNullChecklist.firstIndex(of: checklistItem)
-            if let index = index {
-                self.task.notNullChecklist[index].completed.toggle()
-            }
-        }
-        
-        do {
-            try modelContext.save()
-        } catch {
-            print("Error while toggling checklist item: \(error)")
-        }
-    }
-    
-    // MARK: Reorder checklist item
-    
-    private func reorderChecklistItem(from source: IndexSet, to destination: Int) {
-        var sorted = task.notNullChecklist.sorted(by: { $0.order < $1.order })
-        sorted.move(fromOffsets: source, toOffset: destination)
-        for (index, item) in sorted.enumerated() {
-            item.order = index + 1
-        }
-        
-        withAnimation {
-            task.checklistItems = sorted
-        }
-        
-        do {
-            try modelContext.save()
-        } catch {
-            print("Error while reodering checklist items from \(source) to \(destination): \(error)")
-        }
-    }
-    
-    // MARK: Delete checklist item
-    
-    private func deleteChecklistItem(for offsets: IndexSet) {
-        withAnimation {
-            for index in offsets {
-                let checklist = task.notNullChecklist.sorted(by: { $0.order < $1.order })[index]
-                task.checklistItems = task.notNullChecklist.filter { $0 != checklist }
-                modelContext.delete(checklist)
-            }
-        }
-        
-        do {
-            try modelContext.save()
-        } catch {
-            print("Error while deleting checklist item: \(error)")
         }
     }
 }

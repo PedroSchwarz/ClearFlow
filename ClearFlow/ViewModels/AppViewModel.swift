@@ -7,6 +7,7 @@
 
 import Foundation
 
+@MainActor
 @Observable
 final class AppViewModel {
     private(set) var isLoading: Bool = false
@@ -18,11 +19,16 @@ final class AppViewModel {
         self.localAuthService = localAuthService
     }
     
-    @MainActor
-    func authenticate() async {
+    func authenticate(checkFaceID: Bool) async {
         isLoading = true
         
         try? await Task.sleep(for: .seconds(1))
+        
+        if checkFaceID == false {
+            isAuthenticated = true
+            isLoading = false
+            return
+        }
         
         do {
             isAuthenticated = try await localAuthService.authenticate()

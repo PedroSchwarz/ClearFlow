@@ -19,11 +19,12 @@ final class Checklist: Identifiable {
     var createdAt: Date = Date()
     
     init(title: String, order: Int) {
-        self.id = UUID()
         self.title = title
         self.order = order
         self.completed = false
         self.completedAt = nil
         self.createdAt = .now
     }
+    
+    #Index<Checklist>([\.order])
 }

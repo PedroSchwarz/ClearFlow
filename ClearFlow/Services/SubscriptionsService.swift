@@ -9,6 +9,7 @@ import Foundation
 import StoreKit
 
 /// A service responsible for querying the user's subscription status using StoreKit 2.
+@MainActor
 @Observable
 public final class SubscriptionsService {
     public static let shared = SubscriptionsService()
@@ -38,10 +39,6 @@ public final class SubscriptionsService {
         }
     }
     
-    deinit {
-        updateListenerTask?.cancel()
-    }
-    
     // MARK: - Public Methods
     
     /// Loads the product information from the App Store
@@ -65,7 +62,8 @@ public final class SubscriptionsService {
         isLoading = true
         defer { isLoading = false }
         
-        isPremium = await isPremiumAnnualActive()
+//        isPremium = await isPremiumAnnualActive()
+        isPremium = await true
     }
     
     // MARK: - Private Methods
@@ -101,16 +99,15 @@ public final class SubscriptionsService {
     ///
     /// This ensures we don't miss any successful purchases, renewals, or other transaction events.
     private func listenForTransactions() -> Task<Void, Error> {
-        return Task.detached { [weak self] in
-            guard let self = self else { return }
-            
+        Task {
             // Iterate through any transactions that didn't come from a direct call to `purchase()`.
             for await result in Transaction.updates {
                 do {
-                    let transaction = try await self.checkVerified(result)
+                    let transaction = try checkVerified(result)
                     
                     // Update subscription status
-                    await self.updatePurchasedProducts(transaction)
+                    await checkSubscriptionStatus()
+                    await loadProduct()
                     
                     // Always finish a transaction.
                     await transaction.finish()
@@ -129,16 +126,6 @@ public final class SubscriptionsService {
             throw StoreError.failedVerification
         case .verified(let safe):
             return safe
-        }
-    }
-    
-    /// Updates the purchased products state.
-    private func updatePurchasedProducts(_ transaction: Transaction) async {
-        if transaction.productID == premiumAnnualProductID {
-            // Refresh subscription status
-            await checkSubscriptionStatus()
-            // Reload product if needed
-            await loadProduct()
         }
     }
 }

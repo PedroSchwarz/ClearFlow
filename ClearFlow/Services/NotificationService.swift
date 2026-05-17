@@ -2,6 +2,7 @@ import Foundation
 import UserNotifications
 import SwiftData
 
+@MainActor
 final class NotificationService {
     static let shared = NotificationService()
     

@@ -11,6 +11,8 @@ import BackgroundTasks
 
 @main
 struct ClearFlowApp: App {
+    @AppStorage("useFaceID") private var useFaceID: Bool = true
+    
     @State private var viewModel: AppViewModel = AppViewModel(localAuthService: .init())
     
     private let notificationService = NotificationService.shared
@@ -35,7 +37,13 @@ struct ClearFlowApp: App {
         }
     }()
 
-     private static let backgroundTaskIdentifier = "com.clearflow.taskReminder"
+    private static let backgroundTaskIdentifier = "com.clearflow.taskReminder"
+    
+    init() {
+        UserDefaults.standard.register(defaults: [
+            "useFaceID": true
+        ])
+    }
     
     var body: some Scene {
         WindowGroup {
@@ -43,17 +51,17 @@ struct ClearFlowApp: App {
                 if viewModel.isLoading {
                     SplashScreen()
                 } else if viewModel.isAuthenticated {
-                    HomeScreen()
+                    AdaptiveHomeScreen()
                 } else {
                     UnlockAppScreen {
                         Task {
-                            await viewModel.authenticate()
+                            await viewModel.authenticate(checkFaceID: useFaceID)
                         }
                     }
                 }
             }
             .task {
-                await viewModel.authenticate()
+                await viewModel.authenticate(checkFaceID: useFaceID)
                 _ = await notificationService.requestAuthorization()
             }
         }

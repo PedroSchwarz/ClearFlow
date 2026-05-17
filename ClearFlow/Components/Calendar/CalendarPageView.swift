@@ -113,7 +113,7 @@ public struct CalendarPageView: View {
                 .font(.title2)
                 .padding(.horizontal)
                 
-                ScrollView(.horizontal, showsIndicators: false) {
+                ScrollView(.horizontal) {
                     LazyHStack(spacing: .zero) {
                         ForEach(viewModel.weeks) { week in
                             WeekRowView(week: week, selectedDate: selectedDate, tasksPerDay: tasksPerDay, onDayTap: onDayTap)
@@ -123,6 +123,7 @@ public struct CalendarPageView: View {
                     }
                     .scrollTargetLayout()
                 }
+                .scrollIndicators(.hidden)
                 .scrollTargetBehavior(.paging)
                 .scrollPosition(id: $viewModel.currentWeekID)
                 .onChange(of: viewModel.currentWeekID) { _, newID in
@@ -198,6 +199,8 @@ private struct WeekRowView: View {
 // MARK: - Day Circle
 
 private struct DayCircleView: View {
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    
     let date: Date
     let tasksCount: Int
     let countColor: Color
@@ -209,12 +212,20 @@ private struct DayCircleView: View {
         "\(Calendar.current.component(.day, from: date))"
     }
     
+    private var circleSize: Double {
+        horizontalSizeClass == .regular ? 36 : 25
+    }
+    
+    private var indicatorSize: Double {
+        horizontalSizeClass == .regular ? 10 : 8
+    }
+    
     var body: some View {
         VStack(spacing: 4) {
             ZStack {
                 Circle()
                     .fill(isSelected ? Color.app : Color.clear)
-                    .frame(width: 25, height: 25)
+                    .frame(width: circleSize, height: circleSize)
                     .animation(.snappy, value: isSelected)
                 
                 Button {
@@ -222,10 +233,10 @@ private struct DayCircleView: View {
                 } label: {
                     VStack {
                         Text(dayNumber)
-                            .font(.headline)
-                            .fontWeight(isSelected ? .semibold : .regular)
+                            .font(horizontalSizeClass == .regular ? .title3 : .headline)
+                            .fontWeight(isSelected ? .semibold : .light)
                     }
-                    .frame(width: 25, height: 25)
+                    .frame(width: circleSize, height: circleSize)
                 }
                 .buttonBorderShape(.circle)
                 .buttonStyle(.glass)
@@ -234,19 +245,19 @@ private struct DayCircleView: View {
                     Text(tasksCount, format: .number)
                         .font(.caption)
                         .foregroundStyle(countColor)
-                        .offset(y: 29)
+                        .offset(y: circleSize + 4)
                 }
             }
             
             if isToday {
                 Image(systemName: "circle.fill")
                     .resizable()
-                    .frame(width: 8, height: 8)
+                    .frame(width: indicatorSize, height: indicatorSize)
                     .foregroundStyle(.app)
             } else {
                 Circle()
                     .fill(Color.clear)
-                    .frame(width: 8, height: 8)
+                    .frame(width: indicatorSize, height: indicatorSize)
             }
         }
     }

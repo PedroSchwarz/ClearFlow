@@ -65,7 +65,7 @@ struct AISuggestionSheet: View {
     let selectedDate: Date
     
     var body: some View {
-        NavigationView {
+        NavigationStack {
             ZStack {
                 switch model.availability {
                 case .available:

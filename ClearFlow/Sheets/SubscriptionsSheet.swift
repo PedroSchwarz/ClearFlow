@@ -16,9 +16,10 @@ struct SubscriptionSheet: View {
     @State private var isPurchasing = false
     @State private var errorMessage: String?
     @State private var showError = false
+    @State private var purchaseTrigger = false
     
     var body: some View {
-        NavigationView {
+        NavigationStack {
             ZStack {
                 if let product = subscriptionService.product {
                     subscriptionContent(for: product)
@@ -220,9 +221,7 @@ struct SubscriptionSheet: View {
                 
                 // Purchase Button
                 Button {
-                    let generator = UIImpactFeedbackGenerator(style: .medium)
-                    generator.impactOccurred()
-                    
+                    purchaseTrigger.toggle()
                     Task {
                         await purchase(product)
                     }
@@ -239,6 +238,7 @@ struct SubscriptionSheet: View {
                 }
                 .buttonStyle(.glassProminent)
                 .disabled(isPurchasing)
+                .sensoryFeedback(.impact(weight: .medium), trigger: purchaseTrigger)
                 
                 // Terms
                 VStack(spacing: 4) {
@@ -273,11 +273,7 @@ struct SubscriptionSheet: View {
                 switch verification {
                 case .verified(let transaction):
                     await transaction.finish()
-                    
-                    Task {
-                        await subscriptionService.checkSubscriptionStatus()
-                    }
-                    
+                    await subscriptionService.checkSubscriptionStatus()
                     dismiss()
                     
                 case .unverified:

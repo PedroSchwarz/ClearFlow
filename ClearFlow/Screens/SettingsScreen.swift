@@ -10,17 +10,26 @@ import StoreKit
 
 struct SettingsScreen: View {
     @Environment(\.openURL) var openURL
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    
+    @AppStorage("useFaceID") private var useFaceID: Bool = true
     
     let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String
     
     @Bindable private var subscriptionService = SubscriptionsService.shared
-//    @State private var showTutorial: Bool = false
-//    @State private var showPremiumTutorial: Bool = false
+    @State private var showTutorial: Bool = false
     @State private var showSubscriptionSheet:Bool = false
     
     var body: some View {
         ScreenBackground {
             Form {
+                Section {
+                    Toggle("Enable FaceID", isOn: $useFaceID)
+                } header: {
+                    Text("Security")
+                        .font(.title)
+                }
+                
                 Section {
                     if subscriptionService.isLoading {
                         HStack {
@@ -47,7 +56,7 @@ struct SettingsScreen: View {
                         
                         Button("Manage Subscription") {
                             if let url = URL(string: "https://apps.apple.com/account/subscriptions") {
-                                UIApplication.shared.open(url)
+                                openURL(url)
                             }
                         }
                         .font(.footnote)
@@ -111,24 +120,13 @@ struct SettingsScreen: View {
                 
                 Section {
                     Button {
-//                            showTutorial = true
+                        showTutorial = true
                     } label: {
                         Text("App Tutorial")
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
-                    
-                    if subscriptionService.isPremium {
-                        Button {
-//                                showPremiumTutorial = true
-                        } label: {
-                            Text("Premium Tutorial")
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .contentShape(.rect)
-                        }
-                        .buttonStyle(.plain)
-                    }
                 } header: {
                     Text("Tutorials")
                         .font(.title)
@@ -153,11 +151,17 @@ struct SettingsScreen: View {
         .sheet(isPresented: $showSubscriptionSheet) {
             SubscriptionSheet()
         }
-//        .fullScreenCover(isPresented: $showTutorial) {
-//            TutorialScreen(showActions: false)
-//        }
-//        .fullScreenCover(isPresented: $showPremiumTutorial) {
-//            PremiumTutorialScreen(showActions: false)
-//        }
+        .if(horizontalSizeClass == .regular) {
+            $0
+                .sheet(isPresented: $showTutorial) {
+                    TutorialScreen(showActions: false)
+                }
+        }
+        .if(horizontalSizeClass == .compact) {
+            $0
+                .fullScreenCover(isPresented: $showTutorial) {
+                    TutorialScreen(showActions: false)
+                }
+        }
     }
 }

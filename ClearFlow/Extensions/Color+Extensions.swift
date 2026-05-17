@@ -9,12 +9,11 @@ import SwiftUI
 
 extension Color {
     func toHex() -> String {
-        _ = UIColor(self)
-        
-        let r: CGFloat = 0
-        let g: CGFloat = 0
-        let b: CGFloat = 0
-        let a: CGFloat = 0
+        var r: CGFloat = 0
+        var g: CGFloat = 0
+        var b: CGFloat = 0
+        var a: CGFloat = 0
+        UIColor(self).getRed(&r, green: &g, blue: &b, alpha: &a)
         
         return String(
             format: "#%02X%02X%02X%02X",
