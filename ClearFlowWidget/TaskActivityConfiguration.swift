@@ -45,38 +45,41 @@ struct TaskActivityConfiguration: Widget {
                             countsDown: true
                         )
                         .font(.title3.monospacedDigit().bold())
+                        .multilineTextAlignment(.trailing)
                         .frame(maxWidth: .infinity, alignment: .trailing)
                     }
                 }
                 
                 DynamicIslandExpandedRegion(.bottom) {
-                    HStack(spacing: 16) {
-                        if context.state.totalChecklistItems > 0 {
-                            HStack(spacing: 6) {
-                                Image(systemName: "checklist")
-                                    .font(.caption)
+                    VStack {
+                        HStack(spacing: 16) {
+                            if context.state.totalChecklistItems > 0 {
+                                HStack(spacing: 6) {
+                                    Image(systemName: "checklist")
+                                    
+                                    Text("\(context.state.completedChecklistItems)/\(context.state.totalChecklistItems)")
+                                        .monospacedDigit()
+                                }
+                                .foregroundStyle(.secondary)
+                            }
+                            
+                            Spacer()
+                            
+                            HStack(spacing: 4) {
+                                Image(systemName: "clock")
                                 
-                                Text("\(context.state.completedChecklistItems)/\(context.state.totalChecklistItems)")
-                                    .font(.caption.monospacedDigit())
+                                Text(context.attributes.dueDate, format: .dateTime.hour().minute())
                             }
                             .foregroundStyle(.secondary)
                         }
-                        
-                        Spacer()
-                        
-                        HStack(spacing: 4) {
-                            Image(systemName: "clock")
-                                .font(.caption)
-                            
-                            Text(context.attributes.dueDate, format: .dateTime.hour().minute())
-                                .font(.caption)
-                        }
-                        .foregroundStyle(.secondary)
+                        .font(.subheadline)
                         
                         Button(intent: ToggleTaskIntent(taskID: context.attributes.taskID)) {
-                            Image(systemName: context.state.isCompleted ? "xmark.circle.fill" : "checkmark.circle")
-                                .font(.title2)
+                            Label(context.state.isCompleted ? "Mark as Incomplete" : "Mark as Incomplete", systemImage: context.state.isCompleted ? "xmark.circle.fill" : "checkmark.circle")
                                 .foregroundStyle(context.state.isCompleted ? .orange : .green)
+                                .frame(maxWidth: .infinity, alignment: .center)
+                                .padding()
+                                .background(Color(.systemGray6), in: .capsule)
                         }
                         .buttonStyle(.plain)
                     }
