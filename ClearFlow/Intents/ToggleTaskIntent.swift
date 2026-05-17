@@ -5,7 +5,6 @@
 //  Created by Pedro Schwarz Rodrigues.
 //
 
-import ActivityKit
 import AppIntents
 import SwiftData
 import WidgetKit
@@ -44,27 +43,6 @@ struct ToggleTaskIntent: AppIntent {
         try context.save()
 
         WidgetCenter.shared.reloadAllTimelines()
-
-        // Update all Live Activities matching this task
-        let activities = Activity<TaskActivityAttributes>.activities
-        for activity in activities where activity.attributes.taskID == taskID {
-            let updatedState = TaskActivityAttributes.ContentState(
-                isCompleted: task.completed,
-                completedChecklistItems: Int(task.completedChecklistItems),
-                totalChecklistItems: Int(task.totalChecklistItems),
-                isOverdue: task.isOverdue
-            )
-
-            if task.completed {
-                let content = ActivityContent(state: updatedState, staleDate: .now)
-                await activity.update(content)
-                try? await Task.sleep(for: .seconds(2))
-                await activity.end(content, dismissalPolicy: .default)
-            } else {
-                let content = ActivityContent(state: updatedState, staleDate: task.dueDate)
-                await activity.update(content)
-            }
-        }
 
         return .result()
     }

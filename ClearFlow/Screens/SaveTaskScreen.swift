@@ -104,6 +104,23 @@ struct SaveTaskScreen: View {
                                     .foregroundStyle(.secondary)
                                     .monospaced()
                             }
+                            
+                            if subscriptionService.isPremium && AIChecklistService.shared.isAvailable {
+                                Button {
+                                    viewModel.generateChecklist(isPremium: subscriptionService.isPremium)
+                                } label: {
+                                    if viewModel.isGeneratingChecklist {
+                                        ProgressView()
+                                            .controlSize(.small)
+                                    } else {
+                                        Image(systemName: "sparkles")
+                                    }
+                                }
+                                .buttonBorderShape(.circle)
+                                .buttonStyle(.glass)
+                                .controlSize(.small)
+                                .disabled(viewModel.title.trimmingCharacters(in: .whitespacesAndNewlines).count < 3 || viewModel.isGeneratingChecklist)
+                            }
                         }
                         
                         HStack(alignment: .center, spacing: 8) {

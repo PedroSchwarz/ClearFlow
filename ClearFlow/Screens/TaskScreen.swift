@@ -16,6 +16,7 @@ struct TaskScreen: View {
     @Bindable private var subscriptionService = SubscriptionsService.shared
     
     @State private var viewModel: TaskDetailViewModel
+    @State private var showSubtaskSheet: Bool = false
     
     let onEdit: () -> Void
     
@@ -283,7 +284,18 @@ struct TaskScreen: View {
             )
         }
         .quickLookPreview($viewModel.previewDocumentURL)
+        .sheet(isPresented: $showSubtaskSheet) {
+            AISubtaskSheet(task: task)
+        }
         .toolbar {
+            if subscriptionService.isPremium && AISubtaskService.shared.isAvailable {
+                ToolbarItem {
+                    Button("Break into Subtasks", systemImage: "sparkles") {
+                        showSubtaskSheet = true
+                    }
+                }
+            }
+            
             ToolbarItem {
                 Button("Edit Task", systemImage: "pencil", action: onEdit)
             }
