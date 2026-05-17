@@ -91,12 +91,6 @@ final class HomeViewModel {
         do {
             try context.save()
             WidgetCenter.shared.reloadAllTimelines()
-            
-            if task.completed {
-                LiveActivityService.shared.endActivityAsCompleted(for: task)
-            } else {
-                LiveActivityService.shared.startActivity(for: task)
-            }
         } catch {
             print("Error while toggling complete for task: \(error)")
         }
@@ -104,7 +98,6 @@ final class HomeViewModel {
     
     func deleteTask(task: TaskItem, context: ModelContext) {
         notificationService.cancelTaskReminder(for: task)
-        LiveActivityService.shared.endActivity(for: task.id)
         
         withAnimation {
             context.delete(task)

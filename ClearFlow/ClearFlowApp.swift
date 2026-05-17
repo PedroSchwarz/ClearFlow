@@ -50,16 +50,6 @@ struct ClearFlowApp: App {
             .task {
                 await viewModel.authenticate(checkFaceID: useFaceID)
                 _ = await notificationService.requestAuthorization()
-                
-                // Auto-start Live Activity for the most urgent task
-                let context = sharedModelContainer.mainContext
-                let descriptor = FetchDescriptor<TaskItem>(
-                    predicate: #Predicate<TaskItem> { $0.completed == false },
-                    sortBy: [SortDescriptor(\.dueDate, order: .forward)]
-                )
-                if let tasks = try? context.fetch(descriptor) {
-                    LiveActivityService.shared.startActivityForMostUrgentTask(from: tasks)
-                }
             }
         }
         .modelContainer(sharedModelContainer)
