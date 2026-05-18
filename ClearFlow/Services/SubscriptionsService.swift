@@ -17,7 +17,7 @@ public final class SubscriptionsService {
     private var updateListenerTask: Task<Void, Error>?
     
     /// The current premium subscription status
-    public private(set) var isPremium: Bool = false
+    public private(set) var isPremium: Bool = true
     
     /// Loading state for subscription status
     public private(set) var isLoading: Bool = false
@@ -30,25 +30,26 @@ public final class SubscriptionsService {
     
     private init() {
         // Start listening for transaction updates
-        updateListenerTask = listenForTransactions()
+//        updateListenerTask = listenForTransactions()
         
         // Load initial status and product
-        Task {
-            await checkSubscriptionStatus()
-            await loadProduct()
-        }
+//        Task {
+//            await checkSubscriptionStatus()
+//            await loadProduct()
+//        }
     }
     
     // MARK: - Public Methods
     
     /// Loads the product information from the App Store
     public func loadProduct() async {
-        do {
-            let products = try await Product.products(for: [premiumAnnualProductID])
-            product = products.first
-        } catch {
-            print("Error loading product: \(error)")
-        }
+        return
+//        do {
+//            let products = try await Product.products(for: [premiumAnnualProductID])
+//            product = products.first
+//        } catch {
+//            print("Error loading product: \(error)")
+//        }
     }
     
     /// Restores previous purchases
@@ -62,8 +63,7 @@ public final class SubscriptionsService {
         isLoading = true
         defer { isLoading = false }
         
-//        isPremium = await isPremiumAnnualActive()
-        isPremium = await true
+        isPremium = await isPremiumAnnualActive()
     }
     
     // MARK: - Private Methods

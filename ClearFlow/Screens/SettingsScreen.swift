@@ -30,77 +30,77 @@ struct SettingsScreen: View {
                         .font(.title)
                 }
                 
-                Section {
-                    if subscriptionService.isLoading {
-                        HStack {
-                            ProgressView()
-                            Text("Loading...")
-                                .foregroundStyle(.secondary)
-                        }
-                    } else if subscriptionService.isPremium {
-                        // Active subscription view
-                        VStack(alignment: .leading, spacing: 12) {
-                            HStack {
-                                Text("ClearFlow Premium")
-                                    .font(.headline)
-                                Spacer()
-                                Image(systemName: "checkmark.circle.fill")
-                                    .foregroundStyle(.green)
-                            }
-                            
-                            Text("You have full access to all premium features")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                        .padding(.vertical, 8)
-                        
-                        Button("Manage Subscription") {
-                            if let url = URL(string: "https://apps.apple.com/account/subscriptions") {
-                                openURL(url)
-                            }
-                        }
-                        .font(.footnote)
-                        
-                    } else {
-                        // Not subscribed view
-                        VStack(alignment: .leading, spacing: 6) {
-                            HStack {
-                                Image(systemName: "crown.fill")
-                                    .foregroundStyle(.yellow)
-                                Text("ClearFlow Premium - Annual")
-                                    .font(.headline)
-                            }
-                            
-                            Text("Full access to all premium features for 1 year")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                            
-                            if let product = subscriptionService.product {
-                                Text(product.displayPrice + " per year")
-                                    .font(.subheadline)
-                                    .foregroundStyle(.primary)
-                                    .padding(.top, 4)
-                            }
-                            
-                            Button("Tap to check benefits") {
-                                showSubscriptionSheet = true
-                            }
-                            .padding(.top, 8)
-                            .font(.callout)
-                        }
-                        .padding(.vertical, 8)
-                        
-                        Button("Restore Purchases") {
-                            Task {
-                                try? await subscriptionService.restorePurchases()
-                            }
-                        }
-                        .font(.footnote)
-                    }
-                } header: {
-                    Text("Subscriptions")
-                        .font(.title)
-                }
+//                Section {
+//                    if subscriptionService.isLoading {
+//                        HStack {
+//                            ProgressView()
+//                            Text("Loading...")
+//                                .foregroundStyle(.secondary)
+//                        }
+//                    } else if subscriptionService.isPremium {
+//                        // Active subscription view
+//                        VStack(alignment: .leading, spacing: 12) {
+//                            HStack {
+//                                Text("ClearFlow Premium")
+//                                    .font(.headline)
+//                                Spacer()
+//                                Image(systemName: "checkmark.circle.fill")
+//                                    .foregroundStyle(.green)
+//                            }
+//                            
+//                            Text("You have full access to all premium features")
+//                                .font(.caption)
+//                                .foregroundStyle(.secondary)
+//                        }
+//                        .padding(.vertical, 8)
+//                        
+//                        Button("Manage Subscription") {
+//                            if let url = URL(string: "https://apps.apple.com/account/subscriptions") {
+//                                openURL(url)
+//                            }
+//                        }
+//                        .font(.footnote)
+//                        
+//                    } else {
+//                        // Not subscribed view
+//                        VStack(alignment: .leading, spacing: 6) {
+//                            HStack {
+//                                Image(systemName: "crown.fill")
+//                                    .foregroundStyle(.yellow)
+//                                Text("ClearFlow Premium - Annual")
+//                                    .font(.headline)
+//                            }
+//                            
+//                            Text("Full access to all premium features for 1 year")
+//                                .font(.caption)
+//                                .foregroundStyle(.secondary)
+//                            
+//                            if let product = subscriptionService.product {
+//                                Text(product.displayPrice + " per year")
+//                                    .font(.subheadline)
+//                                    .foregroundStyle(.primary)
+//                                    .padding(.top, 4)
+//                            }
+//                            
+//                            Button("Tap to check benefits") {
+//                                showSubscriptionSheet = true
+//                            }
+//                            .padding(.top, 8)
+//                            .font(.callout)
+//                        }
+//                        .padding(.vertical, 8)
+//                        
+//                        Button("Restore Purchases") {
+//                            Task {
+//                                try? await subscriptionService.restorePurchases()
+//                            }
+//                        }
+//                        .font(.footnote)
+//                    }
+//                } header: {
+//                    Text("Subscriptions")
+//                        .font(.title)
+//                }
                 
                 Section {
                     Button {
@@ -129,6 +129,38 @@ struct SettingsScreen: View {
                     .buttonStyle(.plain)
                 } header: {
                     Text("Tutorials")
+                        .font(.title)
+                }
+                
+                Section {
+                    Link(
+                        destination: URL(string: "https://clearflow-40c05.web.app/support.html")!
+                    ) {
+                        Text("Support")
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    
+                    Link(
+                        destination: URL(string: "https://clearflow-40c05.web.app/privacy.html")!
+                    ) {
+                        Text("Privacy Policy")
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    
+                    Link(
+                        destination: URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
+                    ) {
+                        Text("Terms of Service")
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                } header: {
+                    Text("Support & Legal")
                         .font(.title)
                 }
                 
