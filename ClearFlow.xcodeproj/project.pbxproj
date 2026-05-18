@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		2169FFFD2F7DA44400A83446 /* StoreKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2169FFFC2F7DA44400A83446 /* StoreKit.framework */; };
+		217DD6EE2FBA910400153798 /* Clear​Flow​Watch Watch App.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 217DD6E42FBA910300153798 /* Clear​Flow​Watch Watch App.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		2190577C2F84068200979F8C /* CLAUDE.md in Resources */ = {isa = PBXBuildFile; fileRef = 2190577B2F84068200979F8C /* CLAUDE.md */; };
 		21CFB1172FB12FB6004F2C4C /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 21CFB1162FB12FB6004F2C4C /* WidgetKit.framework */; };
 		21CFB1192FB12FB7004F2C4C /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 21CFB1182FB12FB7004F2C4C /* SwiftUI.framework */; };
@@ -15,6 +16,13 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		217DD6EC2FBA910400153798 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 219249102F7D9B8900347F38 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 217DD6E32FBA910300153798;
+			remoteInfo = "Clear​Flow​Watch Watch App";
+		};
 		21CFB1282FB12FB8004F2C4C /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 219249102F7D9B8900347F38 /* Project object */;
@@ -25,6 +33,17 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
+		217DD6F22FBA910400153798 /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				217DD6EE2FBA910400153798 /* Clear​Flow​Watch Watch App.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		21CFB12F2FB12FB8004F2C4C /* Embed Foundation Extensions */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
@@ -40,6 +59,7 @@
 
 /* Begin PBXFileReference section */
 		2169FFFC2F7DA44400A83446 /* StoreKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = StoreKit.framework; path = System/Library/Frameworks/StoreKit.framework; sourceTree = SDKROOT; };
+		217DD6E42FBA910300153798 /* Clear​Flow​Watch Watch App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Clear​Flow​Watch Watch App.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		2190577B2F84068200979F8C /* CLAUDE.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CLAUDE.md; sourceTree = "<group>"; };
 		219249182F7D9B8900347F38 /* ClearFlow.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ClearFlow.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		21CFB1152FB12FB6004F2C4C /* ClearFlowWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ClearFlowWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -49,6 +69,24 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		217DD6F52FBA919600153798 /* Exceptions for "ClearFlow" folder in "Clear​Flow​Watch Watch App" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				"Extensions/Color+Extensions.swift",
+				Models/Checklist.swift,
+				Models/TaskItem.swift,
+				Services/NotificationService.swift,
+				Shared/ModelContainerProvider.swift,
+			);
+			target = 217DD6E32FBA910300153798 /* Clear​Flow​Watch Watch App */;
+		};
+		217DD7022FBAA8B400153798 /* Exceptions for "Clear​Flow​Watch Watch App" folder in "Clear​Flow​Watch Watch App" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				"Clear-Flow-Watch-Watch-App-Info.plist",
+			);
+			target = 217DD6E32FBA910300153798 /* Clear​Flow​Watch Watch App */;
+		};
 		219249252F7D9B8A00347F38 /* Exceptions for "ClearFlow" folder in "ClearFlow" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -79,11 +117,20 @@
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		217DD6E52FBA910300153798 /* Clear​Flow​Watch Watch App */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				217DD7022FBAA8B400153798 /* Exceptions for "Clear​Flow​Watch Watch App" folder in "Clear​Flow​Watch Watch App" target */,
+			);
+			path = "Clear​Flow​Watch Watch App";
+			sourceTree = "<group>";
+		};
 		2192491A2F7D9B8900347F38 /* ClearFlow */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				219249252F7D9B8A00347F38 /* Exceptions for "ClearFlow" folder in "ClearFlow" target */,
 				21CFB1412FB1304D004F2C4C /* Exceptions for "ClearFlow" folder in "ClearFlowWidgetExtension" target */,
+				217DD6F52FBA919600153798 /* Exceptions for "ClearFlow" folder in "Clear​Flow​Watch Watch App" target */,
 			);
 			path = ClearFlow;
 			sourceTree = "<group>";
@@ -99,6 +146,13 @@
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		217DD6E12FBA910300153798 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		219249152F7D9B8900347F38 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -135,6 +189,7 @@
 				21CFB13F2FB1300A004F2C4C /* ClearFlowWidgetExtensionDebug.entitlements */,
 				2192491A2F7D9B8900347F38 /* ClearFlow */,
 				21CFB11A2FB12FB7004F2C4C /* ClearFlowWidget */,
+				217DD6E52FBA910300153798 /* Clear​Flow​Watch Watch App */,
 				2169FFFB2F7DA44400A83446 /* Frameworks */,
 				219249192F7D9B8900347F38 /* Products */,
 				2190577B2F84068200979F8C /* CLAUDE.md */,
@@ -146,6 +201,7 @@
 			children = (
 				219249182F7D9B8900347F38 /* ClearFlow.app */,
 				21CFB1152FB12FB6004F2C4C /* ClearFlowWidgetExtension.appex */,
+				217DD6E42FBA910300153798 /* Clear​Flow​Watch Watch App.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -153,6 +209,28 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		217DD6E32FBA910300153798 /* Clear​Flow​Watch Watch App */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 217DD6EF2FBA910400153798 /* Build configuration list for PBXNativeTarget "Clear​Flow​Watch Watch App" */;
+			buildPhases = (
+				217DD6E02FBA910300153798 /* Sources */,
+				217DD6E12FBA910300153798 /* Frameworks */,
+				217DD6E22FBA910300153798 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				217DD6E52FBA910300153798 /* Clear​Flow​Watch Watch App */,
+			);
+			name = "Clear​Flow​Watch Watch App";
+			packageProductDependencies = (
+			);
+			productName = "Clear​Flow​Watch Watch App";
+			productReference = 217DD6E42FBA910300153798 /* Clear​Flow​Watch Watch App.app */;
+			productType = "com.apple.product-type.application";
+		};
 		219249172F7D9B8900347F38 /* ClearFlow */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 219249262F7D9B8A00347F38 /* Build configuration list for PBXNativeTarget "ClearFlow" */;
@@ -161,11 +239,13 @@
 				219249152F7D9B8900347F38 /* Frameworks */,
 				219249162F7D9B8900347F38 /* Resources */,
 				21CFB12F2FB12FB8004F2C4C /* Embed Foundation Extensions */,
+				217DD6F22FBA910400153798 /* Embed Watch Content */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				21CFB1292FB12FB8004F2C4C /* PBXTargetDependency */,
+				217DD6ED2FBA910400153798 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				2192491A2F7D9B8900347F38 /* ClearFlow */,
@@ -209,6 +289,9 @@
 				LastSwiftUpdateCheck = 2630;
 				LastUpgradeCheck = 2630;
 				TargetAttributes = {
+					217DD6E32FBA910300153798 = {
+						CreatedOnToolsVersion = 26.3;
+					};
 					219249172F7D9B8900347F38 = {
 						CreatedOnToolsVersion = 26.3;
 					};
@@ -237,11 +320,19 @@
 			targets = (
 				219249172F7D9B8900347F38 /* ClearFlow */,
 				21CFB1142FB12FB6004F2C4C /* ClearFlowWidgetExtension */,
+				217DD6E32FBA910300153798 /* Clear​Flow​Watch Watch App */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		217DD6E22FBA910300153798 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		219249162F7D9B8900347F38 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -260,6 +351,13 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		217DD6E02FBA910300153798 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		219249142F7D9B8900347F38 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -277,6 +375,11 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		217DD6ED2FBA910400153798 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 217DD6E32FBA910300153798 /* Clear​Flow​Watch Watch App */;
+			targetProxy = 217DD6EC2FBA910400153798 /* PBXContainerItemProxy */;
+		};
 		21CFB1292FB12FB8004F2C4C /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 21CFB1142FB12FB6004F2C4C /* ClearFlowWidgetExtension */;
@@ -285,6 +388,75 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		217DD6F02FBA910400153798 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = ClearFlow;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = "Clear​Flow​Watch Watch App/Clear​Flow​Watch Watch AppDebug.entitlements";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = H6DH8Y24TS;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Clear-Flow-Watch-Watch-App-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Clear​Flow​Watch";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = br.com.pedroschwarz.ClearFlow;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = br.com.pedroschwarz.ClearFlow.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 26.2;
+			};
+			name = Debug;
+		};
+		217DD6F12FBA910400153798 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = ClearFlow;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = H6DH8Y24TS;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Clear-Flow-Watch-Watch-App-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Clear​Flow​Watch";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = br.com.pedroschwarz.ClearFlow;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = br.com.pedroschwarz.ClearFlow.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 26.2;
+			};
+			name = Release;
+		};
 		219249272F7D9B8A00347F38 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -548,6 +720,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		217DD6EF2FBA910400153798 /* Build configuration list for PBXNativeTarget "Clear​Flow​Watch Watch App" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				217DD6F02FBA910400153798 /* Debug */,
+				217DD6F12FBA910400153798 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		219249132F7D9B8900347F38 /* Build configuration list for PBXProject "ClearFlow" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
