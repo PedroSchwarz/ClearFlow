@@ -165,6 +165,12 @@ struct WatchTaskListScreen: View {
                 }
             }
             .searchable(text: $query)
+            .navigationDestination(for: WatchRoute.self) { route in
+                switch route {
+                case .taskDetails(let task):
+                    WatchTaskDetailScreen(task: task)
+                }
+            }
         }
     }
     
