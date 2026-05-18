@@ -80,13 +80,6 @@
 			);
 			target = 217DD6E32FBA910300153798 /* Clear​Flow​Watch Watch App */;
 		};
-		217DD7022FBAA8B400153798 /* Exceptions for "Clear​Flow​Watch Watch App" folder in "Clear​Flow​Watch Watch App" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				"Clear-Flow-Watch-Watch-App-Info.plist",
-			);
-			target = 217DD6E32FBA910300153798 /* Clear​Flow​Watch Watch App */;
-		};
 		219249252F7D9B8A00347F38 /* Exceptions for "ClearFlow" folder in "ClearFlow" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -119,9 +112,6 @@
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		217DD6E52FBA910300153798 /* Clear​Flow​Watch Watch App */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-				217DD7022FBAA8B400153798 /* Exceptions for "Clear​Flow​Watch Watch App" folder in "Clear​Flow​Watch Watch App" target */,
-			);
 			path = "Clear​Flow​Watch Watch App";
 			sourceTree = "<group>";
 		};
@@ -400,7 +390,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Clear-Flow-Watch-Watch-App-Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = "Clear​Flow​Watch";
+				INFOPLIST_KEY_CFBundleDisplayName = ClearFlow;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = br.com.pedroschwarz.ClearFlow;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -434,7 +424,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Clear-Flow-Watch-Watch-App-Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = "Clear​Flow​Watch";
+				INFOPLIST_KEY_CFBundleDisplayName = ClearFlow;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = br.com.pedroschwarz.ClearFlow;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -464,13 +454,13 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = ClearFlow/ClearFlow.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				DEVELOPMENT_TEAM = H6DH8Y24TS;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ClearFlow/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = ClearFlow;
-				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.lifestyle";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "ClearFlow uses Face ID to securely protect and provide quick access to your account.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -502,13 +492,13 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = ClearFlow/ClearFlow.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				DEVELOPMENT_TEAM = H6DH8Y24TS;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ClearFlow/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = ClearFlow;
-				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.lifestyle";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "ClearFlow uses Face ID to securely protect and provide quick access to your account.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -663,7 +653,7 @@
 				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
 				CODE_SIGN_ENTITLEMENTS = ClearFlowWidgetExtensionDebug.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				DEVELOPMENT_TEAM = H6DH8Y24TS;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ClearFlowWidget/Info.plist;
@@ -693,7 +683,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				DEVELOPMENT_TEAM = H6DH8Y24TS;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ClearFlowWidget/Info.plist;

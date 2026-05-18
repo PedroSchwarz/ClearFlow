@@ -31,7 +31,7 @@ struct GeneratedTask {
 
 @Generable(description: "A list of suggested tasks based on a user goal")
 struct GeneratedTaskList {
-    @Guide(description: "The suggested tasks", .count(1...5))
+    @Guide(description: "The suggested tasks", .count(1...10))
     var tasks: [GeneratedTask]
 }
 
@@ -281,31 +281,48 @@ struct AISuggestionSheet: View {
             defer { isGenerating = false }
             
             do {
-                let session = LanguageModelSession(
-                    instructions: """
-                    Generate a to-do list for the given topic. \
-                    Each task has a short title (3-7 words), a one-sentence note, \
-                    and 1-5 short checklist steps.
-                    """
-                )
-                
-                let response = try await session.respond(
-                    to: goal,
-                    generating: GeneratedTaskList.self
-                )
+                let tasks = try await generateWithRetry(goal: goal)
                 
                 withAnimation(.bouncy) {
-                    generatedTasks = response.content.tasks
+                    generatedTasks = tasks
                     selectedTasks = Set(0..<generatedTasks.count)
                     taskDueDates = Dictionary(
                         uniqueKeysWithValues: generatedTasks.indices.map { ($0, selectedDate) }
                     )
                 }
             } catch {
-                errorMessage = "Failed to generate suggestions. Please try again."
+                errorMessage = "Failed to generate suggestions. Please try again with a more specific goal."
                 showError = true
             }
         }
+    }
+    
+    private func generateWithRetry(goal: String, maxAttempts: Int = 2) async throws -> [GeneratedTask] {
+        let session = LanguageModelSession(
+            instructions: """
+            You are a task planner. Given a user goal, generate a practical to-do list. \
+            Focus on concrete, actionable tasks rather than abstract concepts. \
+            If the goal is broad, pick the most important actions to get started. \
+            Each task must have a short title (3-7 words), a one-sentence note, \
+            and 1-5 short checklist steps. Keep titles and steps simple and direct.
+            """
+        )
+        
+        var lastError: Error?
+        
+        for _ in 0..<maxAttempts {
+            do {
+                let response = try await session.respond(
+                    to: goal,
+                    generating: GeneratedTaskList.self
+                )
+                return response.content.tasks
+            } catch {
+                lastError = error
+            }
+        }
+        
+        throw lastError!
     }
     
     // MARK: - Save Tasks
