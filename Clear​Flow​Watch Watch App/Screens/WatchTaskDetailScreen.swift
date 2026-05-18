@@ -14,6 +14,8 @@ struct WatchTaskDetailScreen: View {
     
     let task: TaskItem
     
+    @State private var selectedImageIndex: Int?
+    
     private let notificationService: NotificationService = .shared
     
     var body: some View {
@@ -87,6 +89,59 @@ struct WatchTaskDetailScreen: View {
                 }
             }
             
+            // MARK: Images
+            if task.images.isEmpty == false {
+                Section {
+                    LazyVGrid(columns: [.init(.flexible()), .init(.flexible())], spacing: 8) {
+                        ForEach(Array(task.images.enumerated()), id: \.offset) { index, data in
+                            if let uiImage = UIImage(data: data) {
+                                Button {
+                                    selectedImageIndex = index
+                                } label: {
+                                    Image(uiImage: uiImage)
+                                        .resizable()
+                                        .scaledToFill()
+                                        .frame(height: 60)
+                                        .clipShape(.rect(cornerRadius: 6))
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+                } header: {
+                    Text("Images")
+                        .font(.headline)
+                }
+            }
+            
+            // MARK: Documents
+            if task.documents.isEmpty == false {
+                Section {
+                    ForEach(Array(task.documentNames.enumerated()), id: \.offset) { index, name in
+                        HStack(spacing: 8) {
+                            Image(systemName: "doc.text.fill")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                            
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(name)
+                                    .font(.caption)
+                                    .lineLimit(1)
+                                
+                                if task.documents.indices.contains(index) {
+                                    Text(documentSizeString(for: index))
+                                        .font(.caption2)
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+                        }
+                    }
+                } header: {
+                    Text("Documents")
+                        .font(.headline)
+                }
+            }
+            
             // MARK: Checklist
             if task.hasChecklistItems {
                 Section {
@@ -147,6 +202,28 @@ struct WatchTaskDetailScreen: View {
             }
         }
         .navigationTitle("Details")
+        .sheet(isPresented: Binding(
+            get: { selectedImageIndex != nil },
+            set: { if !$0 { selectedImageIndex = nil } }
+        )) {
+            if let index = selectedImageIndex,
+               task.images.indices.contains(index),
+               let uiImage = UIImage(data: task.images[index]) {
+                NavigationStack {
+                    Image(uiImage: uiImage)
+                        .resizable()
+                        .scaledToFit()
+                        .clipShape(.rect(cornerRadius: 8))
+                        .toolbar {
+                            ToolbarItem(placement: .cancellationAction) {
+                                Button("Close") {
+                                    selectedImageIndex = nil
+                                }
+                            }
+                        }
+                }
+            }
+        }
     }
     
     // MARK: Actions
@@ -171,6 +248,14 @@ struct WatchTaskDetailScreen: View {
         } catch {
             print("Error toggling task completion: \(error)")
         }
+    }
+    
+    private func documentSizeString(for index: Int) -> String {
+        guard task.documents.indices.contains(index) else { return "" }
+        let bytes = task.documents[index].count
+        let formatter = ByteCountFormatter()
+        formatter.countStyle = .file
+        return formatter.string(fromByteCount: Int64(bytes))
     }
     
     private func toggleChecklistItem(_ item: Checklist) {
