@@ -7,13 +7,25 @@
 
 import SwiftUI
 
+#if canImport(UIKit)
+import UIKit
+#endif
+
 extension Color {
     func toHex() -> String {
+        #if canImport(UIKit)
         var r: CGFloat = 0
         var g: CGFloat = 0
         var b: CGFloat = 0
         var a: CGFloat = 0
         UIColor(self).getRed(&r, green: &g, blue: &b, alpha: &a)
+        #else
+        let resolved = self.resolve(in: EnvironmentValues())
+        let r = CGFloat(resolved.red)
+        let g = CGFloat(resolved.green)
+        let b = CGFloat(resolved.blue)
+        let a = CGFloat(resolved.opacity)
+        #endif
         
         return String(
             format: "#%02X%02X%02X%02X",

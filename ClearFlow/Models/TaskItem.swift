@@ -2,6 +2,10 @@ import Foundation
 import SwiftData
 import SwiftUI
 
+#if canImport(UIKit)
+import UIKit
+#endif
+
 @Model
 final class TaskItem: Identifiable {
     var id: UUID = UUID()
@@ -46,6 +50,7 @@ final class TaskItem: Identifiable {
     var color: Color {
         get { Color(red: colorRed, green: colorGreen, blue: colorBlue, opacity: colorAlpha) }
         set {
+            #if canImport(UIKit)
             var r: CGFloat = 0
             var g: CGFloat = 0
             var b: CGFloat = 0
@@ -55,6 +60,13 @@ final class TaskItem: Identifiable {
             colorGreen = Double(g)
             colorBlue = Double(b)
             colorAlpha = Double(a)
+            #else
+            let resolved = newValue.resolve(in: EnvironmentValues())
+            colorRed = Double(resolved.red)
+            colorGreen = Double(resolved.green)
+            colorBlue = Double(resolved.blue)
+            colorAlpha = Double(resolved.opacity)
+            #endif
         }
     } 
     

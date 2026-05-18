@@ -35,6 +35,27 @@ struct GeneratedTaskList {
     var tasks: [GeneratedTask]
 }
 
+@Generable(description: "A list of checklist steps for completing a task")
+struct GeneratedChecklist {
+    @Guide(description: "Actionable checklist steps to complete the task", .count(2...10))
+    var items: [GeneratedChecklistItem]
+}
+
+@Generable(description: "A subtask broken down from a larger task")
+struct GeneratedSubtask {
+    @Guide(description: "A short, clear subtask title (3-7 words)")
+    var title: String
+    
+    @Guide(description: "A brief note explaining what this subtask involves")
+    var notes: String
+}
+
+@Generable(description: "A list of subtasks broken down from a larger task")
+struct GeneratedSubtaskList {
+    @Guide(description: "The subtasks", .count(2...5))
+    var subtasks: [GeneratedSubtask]
+}
+
 // MARK: - AI Suggestion Sheet
 
 struct AISuggestionSheet: View {

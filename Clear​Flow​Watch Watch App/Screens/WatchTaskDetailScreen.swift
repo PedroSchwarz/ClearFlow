@@ -1,0 +1,268 @@
+//
+//  WatchTaskDetailScreen.swift
+//  ClearFlowWatch Watch App
+//
+//  Created by Pedro Schwarz Rodrigues on 17/05/26.
+//
+
+import SwiftUI
+import SwiftData
+
+struct WatchTaskDetailScreen: View {
+    @Environment(\.modelContext) private var modelContext
+    
+    @State var viewModel: WatchTaskDetailViewModel
+    
+    var body: some View {
+        @Bindable var viewModel = viewModel
+        
+        List {
+            TaskHeaderSection(task: viewModel.task)
+            TaskStatusSection(task: viewModel.task)
+            
+            if viewModel.task.notify {
+                Label("Reminder enabled", systemImage: "bell.fill")
+                    .font(.caption)
+                    .foregroundStyle(.blue)
+            }
+            
+            if !viewModel.task.notes.isEmpty {
+                Section("Notes") {
+                    Text(viewModel.task.notes)
+                        .font(.subheadline)
+                }
+            }
+            
+            if !viewModel.task.images.isEmpty {
+                TaskImagesSection(
+                    images: viewModel.task.images,
+                    onSelectImage: { viewModel.selectImage(at: $0) }
+                )
+            }
+            
+            if !viewModel.task.documents.isEmpty {
+                TaskDocumentsSection(
+                    documents: viewModel.task.documents,
+                    documentNames: viewModel.task.documentNames
+                )
+            }
+            
+            if viewModel.task.hasChecklistItems {
+                TaskChecklistSection(
+                    task: viewModel.task,
+                    onToggle: { viewModel.toggleChecklistItem($0, context: modelContext) }
+                )
+            }
+            
+            Section {
+                Button(action: { viewModel.toggleTaskCompleted(context: modelContext) }) {
+                    Label {
+                        Text(viewModel.task.completed ? "Mark as Incomplete" : "Mark as Complete")
+                    } icon: {
+                        Image(systemName: viewModel.task.completed ? "xmark.circle" : "checkmark.circle")
+                            .foregroundStyle(viewModel.task.completed ? .orange : .green)
+                    }
+                    .contentTransition(.symbolEffect(.replace))
+                }
+            }
+        }
+        .navigationTitle("Details")
+        .sheet(isPresented: $viewModel.showImageSheet) {
+            if let index = viewModel.selectedImageIndex,
+               viewModel.task.images.indices.contains(index),
+               let uiImage = UIImage(data: viewModel.task.images[index]) {
+                NavigationStack {
+                    Image(uiImage: uiImage)
+                        .resizable()
+                        .scaledToFit()
+                        .clipShape(.rect(cornerRadius: 8))
+                        .toolbar {
+                            ToolbarItem(placement: .cancellationAction) {
+                                Button("Close") {
+                                    viewModel.dismissImageSheet()
+                                }
+                            }
+                        }
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Header Section
+
+private struct TaskHeaderSection: View {
+    let task: TaskItem
+    
+    var body: some View {
+        HStack(alignment: .top) {
+            Text(task.title)
+                .font(.title3)
+            
+            Spacer(minLength: 4)
+            
+            Image(systemName: "circle.fill")
+                .foregroundStyle(task.color)
+                .shadow(radius: 2)
+                .accessibilityHidden(true)
+        }
+    }
+}
+
+// MARK: - Status Section
+
+private struct TaskStatusSection: View {
+    let task: TaskItem
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(task.isOverdue ? "Overdue" : task.completed ? "Completed" : "In Progress")
+                .font(.subheadline.bold())
+                .foregroundStyle(task.isOverdue ? .red : task.completed ? .green : .accentColor)
+            
+            Text(task.dueDate, format: .dateTime.day().month().year())
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            
+            HStack(spacing: 4) {
+                Image(systemName: "clock")
+                    .font(.caption)
+                    .foregroundStyle(task.isOverdue ? .red : .primary)
+                
+                Text(task.dueDate, format: .dateTime.hour().minute())
+                    .font(.caption.bold())
+                    .foregroundStyle(task.isOverdue ? .red : .primary)
+            }
+            
+            if task.completed, let completedAt = task.completedAt {
+                HStack(spacing: 4) {
+                    Image(systemName: "checkmark.circle")
+                        .font(.caption)
+                        .foregroundStyle(.green)
+                    
+                    Text("Completed at")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    
+                    Text(completedAt, format: .dateTime.hour().minute())
+                        .font(.caption.bold())
+                }
+            }
+        }
+        .listRowBackground(Color.clear)
+    }
+}
+
+// MARK: - Images Section
+
+private struct TaskImagesSection: View {
+    let images: [Data]
+    let onSelectImage: (Int) -> Void
+    
+    var body: some View {
+        Section("Images") {
+            LazyVGrid(columns: [.init(.flexible()), .init(.flexible())], spacing: 8) {
+                ForEach(images.indices, id: \.self) { index in
+                    if let uiImage = UIImage(data: images[index]) {
+                        Button("Image \(index + 1)") {
+                            onSelectImage(index)
+                        }
+                        .buttonStyle(ImageThumbnailButtonStyle(image: uiImage))
+                    }
+                }
+            }
+        }
+    }
+}
+
+private struct ImageThumbnailButtonStyle: ButtonStyle {
+    let image: UIImage
+    
+    func makeBody(configuration: Configuration) -> some View {
+        Image(uiImage: image)
+            .resizable()
+            .scaledToFill()
+            .frame(height: 60)
+            .clipShape(.rect(cornerRadius: 6))
+            .opacity(configuration.isPressed ? 0.7 : 1)
+    }
+}
+
+// MARK: - Documents Section
+
+private struct TaskDocumentsSection: View {
+    let documents: [Data]
+    let documentNames: [String]
+    
+    var body: some View {
+        Section("Documents") {
+            ForEach(documentNames.indices, id: \.self) { index in
+                HStack(spacing: 8) {
+                    Image(systemName: "doc.text.fill")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(documentNames[index])
+                            .font(.caption)
+                            .lineLimit(1)
+                        
+                        if documents.indices.contains(index) {
+                            let size = Int64(documents[index].count)
+                            Text(size, format: .byteCount(style: .file))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Checklist Section
+
+private struct TaskChecklistSection: View {
+    let task: TaskItem
+    let onToggle: (Checklist) -> Void
+    
+    var body: some View {
+        Section("Checklist") {
+            VStack(alignment: .leading, spacing: 4) {
+                ProgressView(
+                    value: task.completedChecklistItems,
+                    total: task.totalChecklistItems
+                )
+                .tint(.green)
+                
+                Text("\(Int(task.completedChecklistItems)) of \(Int(task.totalChecklistItems)) completed")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            
+            let sortedChecklist = task.notNullChecklist.sorted { $0.order < $1.order }
+            
+            ForEach(sortedChecklist) { item in
+                HStack(spacing: 8) {
+                    Image(systemName: item.completed ? "checkmark.circle.fill" : "circle")
+                        .font(.caption)
+                        .foregroundStyle(item.completed ? .green : .secondary)
+                    
+                    Text(item.title)
+                        .font(.subheadline)
+                        .strikethrough(item.completed)
+                        .foregroundStyle(item.completed ? .secondary : .primary)
+                }
+                .swipeActions(edge: .leading) {
+                    Button(
+                        item.completed ? "Mark Incomplete" : "Mark Complete",
+                        systemImage: item.completed ? "xmark" : "checkmark"
+                    ) {
+                        onToggle(item)
+                    }
+                    .tint(item.completed ? .orange : .green)
+                }
+            }
+        }
+    }
+}

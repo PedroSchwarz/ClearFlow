@@ -25,6 +25,7 @@ final class SaveTaskViewModel {
     var checklistTitle: String = ""
     var showDocumentPicker: Bool = false
     private(set) var isSaving: Bool = false
+    var isGeneratingChecklist: Bool = false
     
     let task: TaskItem?
     
@@ -191,6 +192,34 @@ final class SaveTaskViewModel {
     func handleDueDateChange() {
         if notify && canNotify == false {
             notify = false
+        }
+    }
+    
+    // MARK: AI Checklist Generation
+    
+    private let aiChecklistService = AIChecklistService.shared
+    
+    func generateChecklist(isPremium: Bool) {
+        isGeneratingChecklist = true
+        
+        Task {
+            defer { isGeneratingChecklist = false }
+            
+            do {
+                let items = try await aiChecklistService.generateChecklist(title: title, notes: notes)
+                let maxItems = isPremium ? items.count : 5
+                let itemsToUse = Array(items.prefix(maxItems))
+                
+                withAnimation(.bouncy) {
+                    checklist = itemsToUse.enumerated().map { index, item in
+                        Checklist(title: item.title, order: index + 1)
+                    }
+                    editingChecklistItem = nil
+                    checklistTitle = ""
+                }
+            } catch {
+                print("Failed to generate checklist: \(error)")
+            }
         }
     }
     
