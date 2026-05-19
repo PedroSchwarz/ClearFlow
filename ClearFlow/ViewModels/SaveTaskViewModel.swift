@@ -15,6 +15,8 @@ final class SaveTaskViewModel {
     var title: String = ""
     var dueDate: Date = .now
     var notify: Bool = false
+    var addToCalendar: Bool = false
+    var eventDuration: Double = 1
     var notes: String = ""
     var images: [Data] = []
     var documents: [Data] = []
@@ -30,16 +32,20 @@ final class SaveTaskViewModel {
     let task: TaskItem?
     
     private let notificationService: NotificationService
+    private let calendarService: CalendarService
     
-    init(task: TaskItem?, notificationService: NotificationService? = nil) {
+    init(task: TaskItem?, notificationService: NotificationService? = nil, calendarService: CalendarService? = nil) {
         self.task = task
         self.notificationService = notificationService ?? NotificationService.shared
+        self.calendarService = calendarService ?? CalendarService.shared
         
         if let item = task {
             title = item.title
             dueDate = item.dueDate
             notes = item.notes
             notify = item.notify
+            addToCalendar = item.addToCalendar
+            eventDuration = item.eventDuration
             images = item.images
             documents = item.documents
             documentNames = item.documentNames
@@ -247,6 +253,8 @@ final class SaveTaskViewModel {
             color: color,
             checklist: checklist
         )
+        taskItem.addToCalendar = addToCalendar
+        taskItem.eventDuration = eventDuration
         
         context.insert(taskItem)
         
@@ -260,6 +268,12 @@ final class SaveTaskViewModel {
             
             Task {
                 await notificationService.scheduleTaskReminder(for: taskItem)
+                if taskItem.addToCalendar {
+                    if let eventId = try? await calendarService.createEvent(for: taskItem) {
+                        taskItem.eventIdentifier = eventId
+                        try? context.save()
+                    }
+                }
             }
             
             WidgetCenter.shared.reloadAllTimelines()
@@ -283,6 +297,8 @@ final class SaveTaskViewModel {
         task.notes = notes
         task.dueDate = dueDate
         task.notify = notify
+        task.addToCalendar = addToCalendar
+        task.eventDuration = eventDuration
         task.images = images
         task.documents = documents
         task.documentNames = documentNames
@@ -324,6 +340,21 @@ final class SaveTaskViewModel {
             Task {
                 notificationService.cancelTaskReminder(for: task)
                 await notificationService.scheduleTaskReminder(for: task)
+                if task.addToCalendar {
+                    if task.eventIdentifier != nil {
+                        try? await calendarService.updateEvent(for: task)
+                    } else {
+                        if let eventId = try? await calendarService.createEvent(for: task) {
+                            task.eventIdentifier = eventId
+                            try? context.save()
+                        }
+                    }
+                } else if task.eventIdentifier != nil {
+                    try? await calendarService.deleteEvent(for: task)
+                    task.eventIdentifier = nil
+                    task.eventDuration = 1
+                    try? context.save()
+                }
             }
             
             WidgetCenter.shared.reloadAllTimelines()

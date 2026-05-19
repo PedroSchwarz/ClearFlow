@@ -70,21 +70,49 @@ struct SaveTaskScreen: View {
                             .padding()
                             .background(Color(.systemGray2), in: .rect(cornerRadius: 12).stroke(style: .init()))
                         
-                        Toggle(isOn: $viewModel.notify) {
-                            Label {
-                                Text("Notify Me")
-                            } icon: {
-                                Image(systemName: viewModel.notify ? "bell.fill" : "bell")
-                                    .resizable()
-                                    .scaledToFit()
-                                    .frame(width: 16, height: 16)
-                                    .contentTransition(.symbolEffect(.replace))
+                        VStack(alignment: .leading) {
+                            Toggle(isOn: $viewModel.notify) {
+                                Label {
+                                    Text("Notify Me")
+                                } icon: {
+                                    Image(systemName: viewModel.notify ? "bell.fill" : "bell")
+                                        .resizable()
+                                        .scaledToFit()
+                                        .frame(width: 16, height: 16)
+                                        .contentTransition(.symbolEffect(.replace))
+                                }
                             }
-                            .foregroundStyle(Color.accentColor)
+                            .toggleStyle(.button)
+                            .disabled(viewModel.canNotify == false)
+                            .opacity(viewModel.canNotify == false ? 0.5 : 1)
+                            .tint(.accentColor)
+                            
+                            Toggle(isOn: $viewModel.addToCalendar) {
+                                Label {
+                                    Text("Add to Calendar")
+                                } icon: {
+                                    Image(systemName: viewModel.addToCalendar ? "calendar.badge.checkmark" : "calendar")
+                                        .resizable()
+                                        .scaledToFit()
+                                        .frame(width: 16, height: 16)
+                                        .contentTransition(.symbolEffect(.replace))
+                                }
+                                .foregroundStyle(.red.opacity(0.75))
+                            }
+                            .toggleStyle(.button)
+                            .tint(.red.opacity(0.75))
+                            
+                            if viewModel.addToCalendar {
+                                Picker("Duration", selection: $viewModel.eventDuration) {
+                                    Text("30 min").tag(0.5)
+                                    Text("1 hour").tag(1.0)
+                                    Text("2 hours").tag(2.0)
+                                }
+                                .pickerStyle(.segmented)
+                                .transition(.blurReplace)
+                                .padding(.top)
+                            }
                         }
-                        .toggleStyle(.button)
-                        .disabled(viewModel.canNotify == false)
-                        .opacity(viewModel.canNotify == false ? 0.5 : 1)
                     }
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)

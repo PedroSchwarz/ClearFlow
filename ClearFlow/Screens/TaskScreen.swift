@@ -30,11 +30,28 @@ struct TaskScreen: View {
     var body: some View {
         ScreenBackground {
             List {
-                Text(task.title)
-                    .font(.largeTitle.bold())
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(.top, .zero)
+                HStack(alignment: .top) {
+                    Text(task.title)
+                        .font(.title.bold())
+                    
+                    Spacer(minLength: 8)
+                    
+                    if task.eventIdentifier != nil {
+                        Button {
+                            CalendarService.shared.openEventInCalendar(date: task.dueDate)
+                        } label: {
+                            Label("View in Calendar", systemImage: "calendar")
+                                .padding(2)
+                        }
+                        .labelStyle(.iconOnly)
+                        .buttonBorderShape(.circle)
+                        .buttonStyle(.glassProminent)
+                        .tint(.red.opacity(0.75))
+                    }
+                }
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
+                .listRowInsets(.top, .zero)
                 
                 HStack(spacing: 16) {
                     Button {
@@ -49,6 +66,7 @@ struct TaskScreen: View {
                         .contentTransition(.symbolEffect(.replace))
                     }
                     .buttonStyle(.glass)
+                    
                     
                     Spacer()
                     

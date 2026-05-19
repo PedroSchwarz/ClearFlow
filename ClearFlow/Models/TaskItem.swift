@@ -20,9 +20,12 @@ final class TaskItem: Identifiable {
     var colorAlpha: Double = 1
     var dueDate: Date = Date()
     var notify: Bool = false
+    var addToCalendar: Bool = false
+    var eventDuration: Double = 1
     var completed: Bool = false
     var completedAt: Date? = nil
     var createdAt: Date = Date()
+    var eventIdentifier: String? = nil
     
     @Relationship(deleteRule: .cascade, inverse: \Checklist.task)
     var checklistItems: [Checklist]? = []

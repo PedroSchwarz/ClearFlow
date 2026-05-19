@@ -18,9 +18,11 @@ final class HomeViewModel {
     var showScrollToTop: Bool = false
     
     private let notificationService: NotificationService
+    private let calendarService: CalendarService
     
-    init(notificationService: NotificationService? = nil) {
+    init(notificationService: NotificationService? = nil, calendarService: CalendarService? = nil) {
         self.notificationService = notificationService ?? NotificationService.shared
+        self.calendarService = calendarService ?? CalendarService.shared
     }
     
     // MARK: Derived State
@@ -91,6 +93,11 @@ final class HomeViewModel {
         do {
             try context.save()
             WidgetCenter.shared.reloadAllTimelines()
+            if task.addToCalendar {
+                Task {
+                    try? await calendarService.updateEvent(for: task)
+                }
+            }
         } catch {
             print("Error while toggling complete for task: \(error)")
         }
@@ -98,6 +105,12 @@ final class HomeViewModel {
     
     func deleteTask(task: TaskItem, context: ModelContext) {
         notificationService.cancelTaskReminder(for: task)
+        
+        if task.addToCalendar {
+            Task {
+                try? await calendarService.deleteEvent(for: task)
+            }
+        }
         
         withAnimation {
             context.delete(task)

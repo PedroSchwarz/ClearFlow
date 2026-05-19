@@ -6,6 +6,8 @@
 	<string></string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>ClearFlow syncs your tasks to your calendar so you can see them alongside your other events.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>

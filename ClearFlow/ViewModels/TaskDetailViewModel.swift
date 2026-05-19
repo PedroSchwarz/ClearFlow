@@ -23,11 +23,13 @@ final class TaskDetailViewModel {
     var previewDocumentURL: URL? = nil
     
     private let notificationService: NotificationService
+    private let calendarService: CalendarService
     
-    init(task: TaskItem, notificationService: NotificationService? = nil) {
+    init(task: TaskItem, notificationService: NotificationService? = nil, calendarService: CalendarService? = nil) {
         self.task = task
         self.duplicateDate = task.dueDate
         self.notificationService = notificationService ?? NotificationService.shared
+        self.calendarService = calendarService ?? CalendarService.shared
     }
     
     // MARK: Computed Properties
@@ -75,6 +77,11 @@ final class TaskDetailViewModel {
         do {
             try context.save()
             WidgetCenter.shared.reloadAllTimelines()
+            if task.addToCalendar {
+                Task {
+                    try? await calendarService.updateEvent(for: task)
+                }
+            }
         } catch {
             print("Error while toggling tasks completed status: \(error)")
         }
@@ -100,6 +107,8 @@ final class TaskDetailViewModel {
             color: task.color,
             checklist: duplicateChecklist
         )
+        duplicateTask.addToCalendar = task.addToCalendar
+        duplicateTask.eventDuration = task.eventDuration
         
         for item in duplicateChecklist {
             item.task = duplicateTask
@@ -114,6 +123,12 @@ final class TaskDetailViewModel {
             
             Task {
                 await notificationService.scheduleTaskReminder(for: duplicateTask)
+                if duplicateTask.addToCalendar {
+                    if let eventId = try? await calendarService.createEvent(for: duplicateTask) {
+                        duplicateTask.eventIdentifier = eventId
+                        try? context.save()
+                    }
+                }
             }
             
             duplicate = false
