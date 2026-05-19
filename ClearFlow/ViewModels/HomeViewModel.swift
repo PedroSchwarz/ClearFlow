@@ -64,7 +64,7 @@ final class HomeViewModel {
         isSelectedDateToday ? "today" : selectedDateString
     }
     
-    var title: String {
+    var title: LocalizedStringResource {
         isSelectedDateToday ? "Tasks for Today" : "Tasks for \(selectedDateString)"
     }
     
