@@ -104,7 +104,7 @@ struct SettingsScreen: View {
                 
                 Section {
                     Button {
-                        if let url = URL(string: "https://apps.apple.com") {
+                        if let url = URL(string: "https://apps.apple.com/br/app/clearflow-tasks-focus/id6761635076?l=en-GB") {
                             openURL(url)
                         }
                     } label: {
