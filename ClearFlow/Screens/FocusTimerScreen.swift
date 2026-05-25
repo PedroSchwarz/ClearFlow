@@ -28,13 +28,11 @@ struct FocusTimerScreen: View {
                     sessionDots
                     
                     Spacer()
+                    
+                    controlButtons
                 }
                 .padding()
             }
-            .safeAreaInset(edge: .bottom, content: {
-                controlButtons
-                    .padding(.horizontal)
-            })
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Close", systemImage: "xmark") {
@@ -86,7 +84,7 @@ struct FocusTimerScreen: View {
     
     @ViewBuilder
     private var timerRing: some View {
-        let size: CGFloat = horizontalSizeClass == .regular ? 500 : 250
+        let size: CGFloat = horizontalSizeClass == .regular ? 500 : 320
         let lineWidth: CGFloat = horizontalSizeClass == .regular ? 20 : 12
         let fontSize: CGFloat = horizontalSizeClass == .regular ? 64 : 56
         
