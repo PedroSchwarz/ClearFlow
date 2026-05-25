@@ -71,4 +71,36 @@ final class NotificationService {
     private func taskReminderIdentifier(for taskId: UUID) -> String {
         "com.clearflow.taskReminder.\(taskId.uuidString)"
     }
+    
+    // MARK: Focus Timer Notifications
+    
+    func scheduleFocusTimerNotification(taskTitle: String, title: String, body: String, in timeInterval: TimeInterval) async {
+        let content = UNMutableNotificationContent()
+        content.sound = .default
+        content.title = title
+        content.body = body
+        
+        let trigger = UNTimeIntervalNotificationTrigger(
+            timeInterval: max(timeInterval, 1),
+            repeats: false
+        )
+        
+        let request = UNNotificationRequest(
+            identifier: focusTimerNotificationIdentifier,
+            content: content,
+            trigger: trigger
+        )
+        
+        try? await notificationCenter.add(request)
+    }
+    
+    func cancelFocusTimerNotification() {
+        notificationCenter.removePendingNotificationRequests(
+            withIdentifiers: [focusTimerNotificationIdentifier]
+        )
+    }
+    
+    private var focusTimerNotificationIdentifier: String {
+        "com.clearflow.focusTimer"
+    }
 }

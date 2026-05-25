@@ -17,6 +17,7 @@ struct TaskScreen: View {
     
     @State private var viewModel: TaskDetailViewModel
     @State private var showSubtaskSheet: Bool = false
+    @State private var showFocusTimer: Bool = false
     
     let onEdit: () -> Void
     
@@ -30,29 +31,6 @@ struct TaskScreen: View {
     var body: some View {
         ScreenBackground {
             List {
-                HStack(alignment: .top) {
-                    Text(task.title)
-                        .font(.title.bold())
-                    
-                    Spacer(minLength: 8)
-                    
-                    if task.eventIdentifier != nil {
-                        Button {
-                            CalendarService.shared.openEventInCalendar(date: task.dueDate)
-                        } label: {
-                            Label("View in Calendar", systemImage: "calendar")
-                                .padding(2)
-                        }
-                        .labelStyle(.iconOnly)
-                        .buttonBorderShape(.circle)
-                        .buttonStyle(.glassProminent)
-                        .tint(.red.opacity(0.75))
-                    }
-                }
-                .listRowSeparator(.hidden)
-                .listRowBackground(Color.clear)
-                .listRowInsets(.top, .zero)
-                
                 HStack(spacing: 16) {
                     Button {
                         viewModel.toggleTaskCompleted(context: modelContext)
@@ -66,7 +44,8 @@ struct TaskScreen: View {
                         .contentTransition(.symbolEffect(.replace))
                     }
                     .buttonStyle(.glass)
-                    
+                    .onAppear { viewModel.setShowTopToggle(false) }
+                    .onDisappear { viewModel.setShowTopToggle(true) }
                     
                     Spacer()
                     
@@ -302,6 +281,9 @@ struct TaskScreen: View {
             )
         }
         .quickLookPreview($viewModel.previewDocumentURL)
+        .fullScreenCover(isPresented: $showFocusTimer) {
+            FocusTimerScreen(task: task)
+        }
         .sheet(isPresented: $showSubtaskSheet) {
             AISubtaskSheet(task: task)
         }
@@ -323,6 +305,57 @@ struct TaskScreen: View {
                     Text(task.dueDate, format: .dateTime.day().month().year())
                 }
             }
+        }
+        .safeAreaInset(edge: .top) {
+            VStack(alignment: .leading) {
+                Text(task.title)
+                    .font(.title.bold())
+                
+                HStack(spacing: 8) {
+                    if subscriptionService.isPremium {
+                        Button {
+                            showFocusTimer = true
+                        } label: {
+                            Label("Focus", systemImage: "timer")
+                                .contentTransition(.symbolEffect(.replace))
+                        }
+                        .buttonStyle(.glass)
+                        .tint(.accentColor)
+                    }
+                    
+                    if task.eventIdentifier != nil {
+                        Button {
+                            CalendarService.shared.openEventInCalendar(date: task.dueDate)
+                        } label: {
+                            Label("View in Calendar", systemImage: "calendar")
+                                .padding(2)
+                        }
+                        .labelStyle(.iconOnly)
+                        .buttonBorderShape(.circle)
+                        .buttonStyle(.glass)
+                        .tint(.red)
+                    }
+                    
+                    Spacer()
+                    
+                    if viewModel.showTopToggle {
+                        Button {
+                            viewModel.toggleTaskCompleted(context: modelContext)
+                        } label: {
+                            Label {
+                                Text(task.completed ? "Mark as Incomplete" : "Mark as Complete")
+                            } icon: {
+                                Image(systemName: task.completed ? "xmark.circle" : "checkmark.circle")
+                                    .foregroundStyle(task.completed ? .orange : .green)
+                            }
+                            .contentTransition(.symbolEffect(.replace))
+                        }
+                        .buttonStyle(.glass)
+                    }
+                }
+            }
+            .padding([.horizontal, .bottom])
+            .background(.bar)
         }
     }
 }

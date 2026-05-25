@@ -14,6 +14,7 @@ import WidgetKit
 final class TaskDetailViewModel {
     let task: TaskItem
     
+    var showTopToggle: Bool = false
     var duplicate: Bool = false
     var duplicateDate: Date
     var showDuplicationConfirmation: Bool = false
@@ -56,6 +57,12 @@ final class TaskDetailViewModel {
         let tempURL = FileManager.default.temporaryDirectory.appendingPathComponent(name)
         try? data.write(to: tempURL)
         previewDocumentURL = tempURL
+    }
+    
+    func setShowTopToggle(_ value: Bool) {
+        withAnimation {
+            showTopToggle = value
+        }
     }
     
     // MARK: Task Actions
