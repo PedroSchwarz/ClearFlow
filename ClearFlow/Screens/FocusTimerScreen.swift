@@ -7,6 +7,7 @@ import SwiftUI
 
 struct FocusTimerScreen: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     
     @State private var viewModel: FocusTimerViewModel
     
@@ -62,15 +63,19 @@ struct FocusTimerScreen: View {
     
     // MARK: Task Header
     
+    @ViewBuilder
     private var taskHeader: some View {
+        let imageFont: Font = horizontalSizeClass == .regular ? .title2 : .caption
+        let font: Font = horizontalSizeClass == .regular ? .largeTitle : .title2
+        
         HStack(spacing: 8) {
             Image(systemName: "circle.fill")
                 .foregroundStyle(viewModel.task.color)
-                .font(.caption)
+                .font(imageFont)
                 .shadow(radius: 2)
             
             Text(viewModel.task.title)
-                .font(.title2)
+                .font(font)
                 .lineLimit(2)
                 .multilineTextAlignment(.center)
         }
@@ -79,22 +84,27 @@ struct FocusTimerScreen: View {
     
     // MARK: Timer Ring
     
+    @ViewBuilder
     private var timerRing: some View {
+        let size: CGFloat = horizontalSizeClass == .regular ? 500 : 250
+        let lineWidth: CGFloat = horizontalSizeClass == .regular ? 20 : 12
+        let fontSize: CGFloat = horizontalSizeClass == .regular ? 64 : 56
+        
         ZStack {
             Circle()
-                .stroke(Color(.systemGray5), lineWidth: 12)
+                .stroke(Color(.systemGray5), lineWidth: lineWidth)
             
             Circle()
                 .trim(from: 0, to: viewModel.progress)
                 .stroke(
                     phaseColor.gradient,
-                    style: StrokeStyle(lineWidth: 12, lineCap: .round)
+                    style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
                 )
                 .rotationEffect(.degrees(-90))
                 .animation(.smooth, value: viewModel.progress)
             
             Text(viewModel.formattedTime)
-                .font(.system(size: 56, weight: .thin, design: .rounded))
+                .font(.system(size: fontSize, weight: .thin, design: .rounded))
                 .monospacedDigit()
                 .contentTransition(.numericText())
                 .animation(.smooth, value: viewModel.formattedTime)
@@ -102,7 +112,7 @@ struct FocusTimerScreen: View {
             phaseLabel
                 .offset(y: 50)
         }
-        .frame(width: 250, height: 250)
+        .frame(width: size, height: size)
     }
     
     // MARK: Phase Label
@@ -129,7 +139,11 @@ struct FocusTimerScreen: View {
     
     // MARK: Controls
     
+    @ViewBuilder
     private var controlButtons: some View {
+        let bottomPadding: CGFloat = horizontalSizeClass == .regular ? 16 : 0
+        let controlSize: ControlSize = horizontalSizeClass == .regular ? .large : .regular
+        
         VStack(spacing: 12) {
             if viewModel.canStart {
                 Button {
@@ -140,6 +154,7 @@ struct FocusTimerScreen: View {
                         .contentShape(.rect)
                 }
                 .buttonStyle(.glass)
+                .controlSize(controlSize)
                 .tint(.green)
             } else {
                 HStack(spacing: 16) {
@@ -159,6 +174,7 @@ struct FocusTimerScreen: View {
                         .contentTransition(.symbolEffect(.replace))
                     }
                     .buttonStyle(.glassProminent)
+                    .controlSize(controlSize)
                     
                     Button {
                         viewModel.stop()
@@ -168,10 +184,13 @@ struct FocusTimerScreen: View {
                             .contentShape(.rect)
                     }
                     .buttonStyle(.glass)
+                    .controlSize(controlSize)
                     .tint(.red)
                 }
             }
         }
+        .padding(.bottom, bottomPadding)
+        .frame(maxWidth: 600, alignment: .center)
     }
     
     // MARK: Helpers
