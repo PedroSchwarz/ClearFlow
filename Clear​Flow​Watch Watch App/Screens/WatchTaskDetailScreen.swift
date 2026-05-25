@@ -26,6 +26,12 @@ struct WatchTaskDetailScreen: View {
                     .foregroundStyle(.blue)
             }
             
+            if viewModel.task.eventIdentifier != nil {
+                Label("Calendar event", systemImage: "calendar")
+                    .font(.caption)
+                    .foregroundStyle(.red)
+            }
+            
             if !viewModel.task.notes.isEmpty {
                 Section("Notes") {
                     Text(viewModel.task.notes)
@@ -55,6 +61,11 @@ struct WatchTaskDetailScreen: View {
             }
             
             Section {
+                NavigationLink(value: WatchRoute.focusTimer(viewModel.task)) {
+                    Label("Start Focus", systemImage: "timer")
+                        .foregroundStyle(.blue)
+                }
+                
                 Button(action: { viewModel.toggleTaskCompleted(context: modelContext) }) {
                     Label {
                         Text(viewModel.task.completed ? "Mark as Incomplete" : "Mark as Complete")

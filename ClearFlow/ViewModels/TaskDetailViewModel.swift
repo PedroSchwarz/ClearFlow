@@ -26,6 +26,8 @@ final class TaskDetailViewModel {
     private let notificationService: NotificationService
     private let calendarService: CalendarService
     
+    private var debouceToggleButton: Task<Void, Never>? = nil
+    
     init(task: TaskItem, notificationService: NotificationService? = nil, calendarService: CalendarService? = nil) {
         self.task = task
         self.duplicateDate = task.dueDate
@@ -60,8 +62,13 @@ final class TaskDetailViewModel {
     }
     
     func setShowTopToggle(_ value: Bool) {
-        withAnimation {
-            showTopToggle = value
+        debouceToggleButton?.cancel()
+        
+        debouceToggleButton = Task {
+            try? await Task.sleep(for: .milliseconds(300))
+            withAnimation {
+                showTopToggle = value
+            }
         }
     }
     

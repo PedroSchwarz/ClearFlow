@@ -77,6 +77,7 @@
 				Models/TaskItem.swift,
 				Services/NotificationService.swift,
 				Shared/ModelContainerProvider.swift,
+				ViewModels/FocusTimerViewModel.swift,
 			);
 			target = 217DD6E32FBA910300153798 /* Clear​Flow​Watch Watch App */;
 		};

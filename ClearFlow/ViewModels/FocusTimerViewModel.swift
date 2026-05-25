@@ -238,6 +238,4 @@ final class FocusTimerViewModel {
     private func cancelPhaseNotification() {
         notificationService.cancelFocusTimerNotification()
     }
-    
-
 }

@@ -9,4 +9,5 @@ import Foundation
 
 enum WatchRoute: Hashable {
     case taskDetails(TaskItem)
+    case focusTimer(TaskItem)
 }

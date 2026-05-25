@@ -13,7 +13,7 @@ struct TaskScreen: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     
-    @Bindable private var subscriptionService = SubscriptionsService.shared
+    private var subscriptionService = SubscriptionsService.shared
     
     @State private var viewModel: TaskDetailViewModel
     @State private var showSubtaskSheet: Bool = false
@@ -29,6 +29,8 @@ struct TaskScreen: View {
     private var task: TaskItem { viewModel.task }
     
     var body: some View {
+        let isPremium = subscriptionService.isPremium
+        
         ScreenBackground {
             List {
                 HStack(spacing: 16) {
@@ -82,7 +84,7 @@ struct TaskScreen: View {
                         HStack(spacing: 4) {
                             Text("Completed at")
                             
-                            if subscriptionService.isPremium {
+                            if isPremium {
                                 Text(completedAt, format: .dateTime.day().month().hour().minute())
                                     .bold()
                             } else {
@@ -129,8 +131,8 @@ struct TaskScreen: View {
                                 .foregroundStyle(Color.accentColor)
                             }
                             .toggleStyle(.button)
-                            .disabled(subscriptionService.isPremium == false)
-                            .opacity(subscriptionService.isPremium == false ? 0.5 : 1)
+                            .disabled(isPremium == false)
+                            .opacity(isPremium == false ? 0.5 : 1)
                             .animation(.none, value: viewModel.duplicate)
                             
                             Spacer(minLength: 32)
@@ -182,7 +184,7 @@ struct TaskScreen: View {
                                         .contentShape(.rect)
                                 }
                                 .buttonStyle(.plain)
-                                .disabled(subscriptionService.isPremium == false)
+                                .disabled(isPremium == false)
                             }
                         }
                     }
@@ -221,7 +223,7 @@ struct TaskScreen: View {
                                 .background(Color(.systemGray6), in: .rect(cornerRadius: 12))
                             }
                             .buttonStyle(.plain)
-                            .disabled(subscriptionService.isPremium == false)
+                            .disabled(isPremium == false)
                         }
                     }
                     .listRowSeparator(.hidden)
@@ -288,7 +290,7 @@ struct TaskScreen: View {
             AISubtaskSheet(task: task)
         }
         .toolbar {
-            if subscriptionService.isPremium && AISubtaskService.shared.isAvailable {
+            if isPremium && AISubtaskService.shared.isAvailable {
                 ToolbarItem {
                     Button("Break into Subtasks", systemImage: "sparkles") {
                         showSubtaskSheet = true
@@ -300,7 +302,7 @@ struct TaskScreen: View {
                 Button("Edit Task", systemImage: "pencil", action: onEdit)
             }
             
-            if subscriptionService.isPremium {
+            if isPremium {
                 ToolbarItem(placement: .principal) {
                     Text(task.dueDate, format: .dateTime.day().month().year())
                 }
@@ -311,8 +313,8 @@ struct TaskScreen: View {
                 Text(task.title)
                     .font(.title.bold())
                 
-                HStack(spacing: 8) {
-                    if subscriptionService.isPremium {
+                HStack(spacing: .zero) {
+                    if isPremium {
                         Button {
                             showFocusTimer = true
                         } label: {

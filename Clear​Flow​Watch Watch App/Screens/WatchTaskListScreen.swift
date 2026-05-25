@@ -83,6 +83,8 @@ struct WatchTaskListScreen: View {
                 switch route {
                 case .taskDetails(let task):
                     WatchTaskDetailScreen(viewModel: WatchTaskDetailViewModel(task: task))
+                case .focusTimer(let task):
+                    WatchFocusTimerScreen(task: task)
                 }
             }
         }
