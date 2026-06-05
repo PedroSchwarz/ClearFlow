@@ -17,7 +17,7 @@ final class SaveTaskViewModel {
     var notify: Bool = false
     var addToCalendar: Bool = false
     var eventDuration: Double = 1
-    var notes: String = ""
+    var notes: AttributedString = AttributedString()
     var images: [Data] = []
     var documents: [Data] = []
     var documentNames: [String] = []
@@ -42,7 +42,7 @@ final class SaveTaskViewModel {
         if let item = task {
             title = item.title
             dueDate = item.dueDate
-            notes = item.notes
+            notes = item.attributedNotes
             notify = item.notify
             addToCalendar = item.addToCalendar
             eventDuration = item.eventDuration
@@ -70,6 +70,10 @@ final class SaveTaskViewModel {
     
     var totalChecklistItems: Float {
         Float(checklist.count)
+    }
+    
+    var plainNotes: String {
+        String(notes.characters[...])
     }
     
     var isFormValid: Bool {
@@ -212,7 +216,7 @@ final class SaveTaskViewModel {
             defer { isGeneratingChecklist = false }
             
             do {
-                let items = try await aiChecklistService.generateChecklist(title: title, notes: notes)
+                let items = try await aiChecklistService.generateChecklist(title: title, notes: plainNotes)
                 let maxItems = isPremium ? items.count : 5
                 let itemsToUse = Array(items.prefix(maxItems))
                 
@@ -244,7 +248,7 @@ final class SaveTaskViewModel {
         
         let taskItem = TaskItem(
             title: title,
-            notes: notes,
+            notes: plainNotes,
             dueDate: dueDate,
             notify: notify,
             images: images,
@@ -253,6 +257,7 @@ final class SaveTaskViewModel {
             color: color,
             checklist: checklist
         )
+        taskItem.attributedNotes = notes
         taskItem.addToCalendar = addToCalendar
         taskItem.eventDuration = eventDuration
         
@@ -294,7 +299,7 @@ final class SaveTaskViewModel {
         isSaving = true
         
         task.title = title
-        task.notes = notes
+        task.attributedNotes = notes
         task.dueDate = dueDate
         task.notify = notify
         task.addToCalendar = addToCalendar

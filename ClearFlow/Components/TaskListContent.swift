@@ -105,7 +105,7 @@ struct TaskListContent: View {
                                     }
                                     
                                     if task.notes.isEmpty == false {
-                                        Text(task.notes)
+                                        Text(task.attributedNotes)
                                             .font(.subheadline)
                                             .foregroundStyle(.secondary)
                                             .lineLimit(2)

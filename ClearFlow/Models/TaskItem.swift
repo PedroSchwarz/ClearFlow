@@ -14,6 +14,7 @@ final class TaskItem: Identifiable {
     @Attribute(.externalStorage) var images: [Data] = []
     @Attribute(.externalStorage) var documents: [Data] = []
     var documentNames: [String] = []
+    @Attribute(.externalStorage) var notesAttributedData: Data? = nil
     var colorRed: Double = 0
     var colorGreen: Double = 0
     var colorBlue: Double = 0
@@ -45,6 +46,20 @@ final class TaskItem: Identifiable {
     }
     
     var notNullChecklist: [Checklist] { checklistItems ?? [] }
+    
+    var attributedNotes: AttributedString {
+        get {
+            if let data = notesAttributedData,
+               let decoded = try? JSONDecoder().decode(AttributedString.self, from: data) {
+                return decoded
+            }
+            return AttributedString(notes)
+        }
+        set {
+            notesAttributedData = try? JSONEncoder().encode(newValue)
+            notes = String(newValue.characters[...])
+        }
+    }
     
     var isOverdue: Bool {
         completed == false && dueDate.compare(.now) == .orderedAscending

@@ -107,7 +107,7 @@ struct TaskScreen: View {
                             Text("No notes provided")
                                 .font(.headline.weight(.regular))
                         } else {
-                            Text(task.notes)
+                            Text(task.attributedNotes)
                                 .font(.headline.weight(.regular))
                                 .multilineTextAlignment(.leading)
                         }

@@ -13,6 +13,7 @@
 		21CFB1172FB12FB6004F2C4C /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 21CFB1162FB12FB6004F2C4C /* WidgetKit.framework */; };
 		21CFB1192FB12FB7004F2C4C /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 21CFB1182FB12FB7004F2C4C /* SwiftUI.framework */; };
 		21CFB12A2FB12FB8004F2C4C /* ClearFlowWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 21CFB1152FB12FB6004F2C4C /* ClearFlowWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		21D53BB82FC74DB600B8F8D7 /* ANDROID_EQUIVALENT.md in Resources */ = {isa = PBXBuildFile; fileRef = 21D53BB72FC74DB600B8F8D7 /* ANDROID_EQUIVALENT.md */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -66,6 +67,7 @@
 		21CFB1162FB12FB6004F2C4C /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
 		21CFB1182FB12FB7004F2C4C /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
 		21CFB13F2FB1300A004F2C4C /* ClearFlowWidgetExtensionDebug.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ClearFlowWidgetExtensionDebug.entitlements; sourceTree = "<group>"; };
+		21D53BB72FC74DB600B8F8D7 /* ANDROID_EQUIVALENT.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = ANDROID_EQUIVALENT.md; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -184,6 +186,7 @@
 				2169FFFB2F7DA44400A83446 /* Frameworks */,
 				219249192F7D9B8900347F38 /* Products */,
 				2190577B2F84068200979F8C /* CLAUDE.md */,
+				21D53BB72FC74DB600B8F8D7 /* ANDROID_EQUIVALENT.md */,
 			);
 			sourceTree = "<group>";
 		};
@@ -329,6 +332,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				2190577C2F84068200979F8C /* CLAUDE.md in Resources */,
+				21D53BB82FC74DB600B8F8D7 /* ANDROID_EQUIVALENT.md in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

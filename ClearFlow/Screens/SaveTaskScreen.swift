@@ -19,6 +19,8 @@ struct SaveTaskScreen: View {
     @State private var viewModel: SaveTaskViewModel
     
     @FocusState private var focused: Bool
+    @State private var selection = AttributedTextSelection()
+    @Environment(\.fontResolutionContext) private var fontResolutionContext
     
     init(task: TaskItem? = nil) {
         _viewModel = State(wrappedValue: SaveTaskViewModel(task: task))
@@ -61,12 +63,13 @@ struct SaveTaskScreen: View {
                         Text("Notes")
                             .font(.title2)
                         
-                        TextField("Anything relevant for the task", text: $viewModel.notes, axis: .vertical)
+                        notesFormattingToolbar
+                        
+                        TextEditor(text: $viewModel.notes, selection: $selection)
                             .focused($focused)
-                            .lineLimit(5...10)
-                            .multilineTextAlignment(.leading)
-                            .textInputAutocapitalization(.sentences)
+                            .frame(minHeight: 120)
                             .font(.body)
+                            .textEditorStyle(.plain)
                             .padding()
                             .background(Color(.systemGray2), in: .rect(cornerRadius: 12).stroke(style: .init()))
                         
@@ -74,6 +77,7 @@ struct SaveTaskScreen: View {
                             Toggle(isOn: $viewModel.notify) {
                                 Label {
                                     Text("Notify Me")
+                                        .foregroundStyle(.blue)
                                 } icon: {
                                     Image(systemName: viewModel.notify ? "bell.fill" : "bell")
                                         .resizable()
@@ -83,9 +87,9 @@ struct SaveTaskScreen: View {
                                 }
                             }
                             .toggleStyle(.button)
+                            .tint(.blue)
                             .disabled(viewModel.canNotify == false)
                             .opacity(viewModel.canNotify == false ? 0.5 : 1)
-                            .tint(.accentColor)
                             
                             Toggle(isOn: $viewModel.addToCalendar) {
                                 Label {
@@ -269,6 +273,76 @@ struct SaveTaskScreen: View {
         }
         .navigationTitle(viewModel.isEditing ? "Update Task" : "Create Task")
         .disabled(viewModel.isSaving)
+    }
+    
+    // MARK: Notes formatting toolbar
+    
+    private var notesFormattingToolbar: some View {
+        HStack(spacing: 12) {
+            Toggle("Bold", systemImage: "bold", isOn: Binding(
+                get: {
+                    let font = selection.typingAttributes(in: viewModel.notes).font
+                    return (font ?? .default).resolve(in: fontResolutionContext).isBold
+                },
+                set: { isBold in
+                    viewModel.notes.transformAttributes(in: &selection) {
+                        $0.font = ($0.font ?? .default).bold(isBold)
+                    }
+                }
+            ))
+            .toggleStyle(.button)
+            .labelStyle(.iconOnly)
+            .controlSize(.regular)
+            
+            Toggle("Italic", systemImage: "italic", isOn: Binding(
+                get: {
+                    let font = selection.typingAttributes(in: viewModel.notes).font
+                    return (font ?? .default).resolve(in: fontResolutionContext).isItalic
+                },
+                set: { isItalic in
+                    viewModel.notes.transformAttributes(in: &selection) {
+                        $0.font = ($0.font ?? .default).italic(isItalic)
+                    }
+                }
+            ))
+            .toggleStyle(.button)
+            .labelStyle(.iconOnly)
+            .controlSize(.regular)
+            
+            Toggle("Underline", systemImage: "underline", isOn: Binding(
+                get: {
+                    let style = selection.typingAttributes(in: viewModel.notes).underlineStyle
+                    return style != nil
+                },
+                set: { isUnderlined in
+                    viewModel.notes.transformAttributes(in: &selection) {
+                        $0.underlineStyle = isUnderlined ? .single : nil
+                    }
+                }
+            ))
+            .toggleStyle(.button)
+            .labelStyle(.iconOnly)
+            .controlSize(.regular)
+            
+            Toggle("Strikethrough", systemImage: "strikethrough", isOn: Binding(
+                get: {
+                    let style = selection.typingAttributes(in: viewModel.notes).strikethroughStyle
+                    return style != nil
+                },
+                set: { isStrikethrough in
+                    viewModel.notes.transformAttributes(in: &selection) {
+                        $0.strikethroughStyle = isStrikethrough ? .single : nil
+                    }
+                }
+            ))
+            .toggleStyle(.button)
+            .labelStyle(.iconOnly)
+            .controlSize(.regular)
+        }
+        .toggleStyle(.button)
+        .buttonBorderShape(.circle)
+        .buttonStyle(.glass)
+        .controlSize(.small)
     }
     
     // MARK: Images section
