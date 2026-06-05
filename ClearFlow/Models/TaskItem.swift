@@ -14,6 +14,7 @@ final class TaskItem: Identifiable {
     @Attribute(.externalStorage) var images: [Data] = []
     @Attribute(.externalStorage) var documents: [Data] = []
     var documentNames: [String] = []
+    @Attribute(.externalStorage) var drawingData: Data? = nil
     @Attribute(.externalStorage) var notesAttributedData: Data? = nil
     var colorRed: Double = 0
     var colorGreen: Double = 0
@@ -46,6 +47,8 @@ final class TaskItem: Identifiable {
     }
     
     var notNullChecklist: [Checklist] { checklistItems ?? [] }
+    
+    var hasDrawing: Bool { drawingData != nil }
     
     var attributedNotes: AttributedString {
         get {

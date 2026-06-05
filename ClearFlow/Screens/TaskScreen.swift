@@ -7,6 +7,7 @@
 
 import SwiftUI
 import SwiftData
+import PencilKit
 import QuickLook
 
 struct TaskScreen: View {
@@ -187,6 +188,22 @@ struct TaskScreen: View {
                                 .disabled(isPremium == false)
                             }
                         }
+                    }
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+                }
+                
+                if task.hasDrawing, let data = task.drawingData, let drawing = try? PKDrawing(data: data) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Drawing")
+                            .font(.title2)
+                        
+                        Image(uiImage: drawing.image(from: drawing.bounds, scale: 2.0))
+                            .resizable()
+                            .scaledToFit()
+                            .frame(maxWidth: .infinity)
+                            .padding()
+                            .background(Color(.systemGray6), in: .rect(cornerRadius: 12))
                     }
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)

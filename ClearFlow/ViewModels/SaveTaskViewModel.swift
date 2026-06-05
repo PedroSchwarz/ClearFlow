@@ -25,6 +25,8 @@ final class SaveTaskViewModel {
     var checklist: [Checklist] = []
     var editingChecklistItem: Checklist? = nil
     var checklistTitle: String = ""
+    var drawingData: Data? = nil
+    var showDrawingCanvas: Bool = false
     var showDocumentPicker: Bool = false
     private(set) var isSaving: Bool = false
     var isGeneratingChecklist: Bool = false
@@ -50,6 +52,7 @@ final class SaveTaskViewModel {
             documents = item.documents
             documentNames = item.documentNames
             color = item.color
+            drawingData = item.drawingData
             checklist = item.notNullChecklist.sorted(by: { $0.order < $1.order })
         }
     }
@@ -133,6 +136,14 @@ final class SaveTaskViewModel {
         guard images.indices.contains(index) else { return }
         withAnimation {
             _ = images.remove(at: index)
+        }
+    }
+    
+    // MARK: Drawing Actions
+    
+    func clearDrawing() {
+        withAnimation {
+            drawingData = nil
         }
     }
     
@@ -258,6 +269,7 @@ final class SaveTaskViewModel {
             checklist: checklist
         )
         taskItem.attributedNotes = notes
+        taskItem.drawingData = drawingData
         taskItem.addToCalendar = addToCalendar
         taskItem.eventDuration = eventDuration
         
@@ -307,6 +319,7 @@ final class SaveTaskViewModel {
         task.images = images
         task.documents = documents
         task.documentNames = documentNames
+        task.drawingData = drawingData
         task.color = color
         
         let oldItems = task.checklistItems ?? []

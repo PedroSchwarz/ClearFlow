@@ -7,6 +7,7 @@
 
 import SwiftUI
 import SwiftData
+import PencilKit
 import UniformTypeIdentifiers
 
 struct SaveTaskScreen: View {
@@ -122,6 +123,8 @@ struct SaveTaskScreen: View {
                     .listRowBackground(Color.clear)
                     
                     imagesSection
+                    
+                    drawingSection
                     
                     documentsSection
                     
@@ -250,6 +253,9 @@ struct SaveTaskScreen: View {
         }
         .onChange(of: viewModel.dueDate) {
             viewModel.handleDueDateChange()
+        }
+        .fullScreenCover(isPresented: $viewModel.showDrawingCanvas) {
+            DrawingSheet(drawingData: $viewModel.drawingData)
         }
         .fileImporter(
             isPresented: $viewModel.showDocumentPicker,
@@ -397,6 +403,51 @@ struct SaveTaskScreen: View {
             .buttonStyle(.plain)
             .offset(x: 6, y: -6)
         }
+    }
+    
+    // MARK: Drawing section
+    
+    private var drawingSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Drawing")
+                .font(.title2)
+            
+            Button {
+                viewModel.showDrawingCanvas = true
+            } label: {
+                Text(viewModel.drawingData == nil ? "Open Canvas" : "Edit Drawing")
+                    .frame(maxWidth: .infinity)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.glass)
+            
+            if let data = viewModel.drawingData, let drawing = try? PKDrawing(data: data) {
+                ZStack(alignment: .topTrailing) {
+                    Image(uiImage: drawing.image(from: drawing.bounds, scale: 2.0))
+                        .resizable()
+                        .scaledToFit()
+                        .frame(maxHeight: 200)
+                        .frame(maxWidth: .infinity)
+                        .padding()
+                        .background(Color(.systemGray6), in: .rect(cornerRadius: 12))
+                    
+                    Button("Remove Drawing", systemImage: "xmark.circle") {
+                        viewModel.clearDrawing()
+                    }
+                    .labelStyle(.iconOnly)
+                    .font(.title3)
+                    .foregroundStyle(.red)
+                    .background(Circle().fill(Color(.systemGray6)).padding(3))
+                    .shadow(radius: 2)
+                    .contentShape(.circle)
+                    .buttonStyle(.plain)
+                    .offset(x: 6, y: -6)
+                }
+            }
+        }
+        .animation(.snappy, value: viewModel.drawingData)
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear)
     }
     
     // MARK: Documents section
