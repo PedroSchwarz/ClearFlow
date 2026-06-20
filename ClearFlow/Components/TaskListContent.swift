@@ -110,7 +110,27 @@ struct TaskListContent: View {
                                             .foregroundStyle(.secondary)
                                             .lineLimit(2)
                                     }
-                                    
+
+                                    if task.notNullTags.isEmpty == false {
+                                        FlowLayout(spacing: 6) {
+                                            ForEach(task.notNullTags) { tag in
+                                                Text(tag.label)
+                                                    .foregroundStyle(task.color)
+                                                    .font(.caption)
+                                                    .lineLimit(1)
+                                                    .padding(.vertical, 4)
+                                                    .padding(.horizontal, 8)
+                                                    .background {
+                                                        RoundedRectangle(cornerRadius: 6)
+                                                            .stroke(style: .init(lineWidth: 1))
+                                                            .fill(task.color)
+                                                    }
+                                                
+                                            }
+                                        }
+                                        .padding(.top, 2)
+                                    }
+
                                     HStack(spacing: 6) {
                                         if task.completed {
                                             Text("Completed")

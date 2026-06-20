@@ -18,6 +18,7 @@ final class SaveTaskViewModel {
     var addToCalendar: Bool = false
     var eventDuration: Double = 1
     var notes: AttributedString = AttributedString()
+    var tags: [Tag] = []
     var images: [Data] = []
     var documents: [Data] = []
     var documentNames: [String] = []
@@ -28,6 +29,7 @@ final class SaveTaskViewModel {
     var drawingData: Data? = nil
     var showDrawingCanvas: Bool = false
     var showDocumentPicker: Bool = false
+    var showTagsSheet: Bool = false
     private(set) var isSaving: Bool = false
     var isGeneratingChecklist: Bool = false
     
@@ -45,6 +47,7 @@ final class SaveTaskViewModel {
             title = item.title
             dueDate = item.dueDate
             notes = item.attributedNotes
+            tags = item.notNullTags
             notify = item.notify
             addToCalendar = item.addToCalendar
             eventDuration = item.eventDuration
@@ -266,7 +269,8 @@ final class SaveTaskViewModel {
             documents: documents,
             documentNames: documentNames,
             color: color,
-            checklist: checklist
+            checklist: checklist,
+            tags: tags
         )
         taskItem.attributedNotes = notes
         taskItem.drawingData = drawingData
@@ -321,6 +325,7 @@ final class SaveTaskViewModel {
         task.documentNames = documentNames
         task.drawingData = drawingData
         task.color = color
+        task.tags = tags
         
         let oldItems = task.checklistItems ?? []
         let newItems = checklist

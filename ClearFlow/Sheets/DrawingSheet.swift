@@ -20,8 +20,6 @@ struct DrawingSheet: View {
                 canvasView = canvas
             }
             .background(Color(.systemBackground))
-            .navigationTitle("Drawing")
-            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") {

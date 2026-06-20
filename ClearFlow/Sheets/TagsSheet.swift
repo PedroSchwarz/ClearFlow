@@ -1,0 +1,213 @@
+//
+//  TagsSheet.swift
+//  ClearFlow
+//
+//  Created by Pedro Schwarz Rodrigues on 20/06/26.
+//
+
+import SwiftUI
+import SwiftData
+
+struct TagsSheet: View {
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.dismiss) private var dismiss
+    
+    @Query var tags: [Tag]
+    
+    @State private var label: String = ""
+    @State private var selectedTags: [Tag]
+    @State private var isDeleteModel: Bool = false
+    
+    @FocusState private var focused: Bool
+    
+    private var isLabelEmpty: Bool {
+        return label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+    
+    private var labelExists: Bool {
+        return tags.first(where: { tag in
+            tag.label.lowercased() == label.lowercased()
+        }) != nil
+    }
+    
+    let initialTags: [Tag]
+    let onSelected: ([Tag]) -> Void
+    let onDeleteExistingTag: (Int) -> Void
+    
+    init(initialTags: [Tag], onSelected: @escaping ([Tag]) -> Void, onDeleteExistingTag: @escaping (Int) -> Void) {
+        self.initialTags = initialTags
+        self.onSelected = onSelected
+        self.onDeleteExistingTag = onDeleteExistingTag
+        _selectedTags = .init(wrappedValue: initialTags)
+    }
+    
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                LazyVStack(alignment: .leading) {
+                    HStack {
+                        TextField("Tag label", text: $label)
+                            .focused($focused)
+                            .textInputAutocapitalization(.words)
+                            .font(.body)
+                            .padding(.vertical, 8)
+                            .padding(.horizontal)
+                            .background(Color(labelExists ? .red : .systemGray2), in: .rect(cornerRadius: 8).stroke(style: .init()))
+                        
+                        Button {
+                            insertTag()
+                        } label: {
+                            Label("Create Tag", systemImage: "checkmark")
+                                .labelStyle(.iconOnly)
+                        }
+                        .disabled(isLabelEmpty || labelExists)
+                        .buttonBorderShape(.circle)
+                        .buttonStyle(.glass)
+                        .controlSize(.large)
+                        .tint(.green)
+                    }
+                    
+                    if labelExists {
+                        Text("Tags need to have unique labels")
+                            .foregroundStyle(.red)
+                    }
+                    
+                    if tags.isEmpty {
+                        ContentUnavailableView(
+                            "No Tags created yet.",
+                            systemImage: "tag",
+                            description: Text("Create a new one by typing its name and submiting")
+                        )
+                    } else {
+                        FlowLayout(spacing: 16) {
+                            ForEach(tags) { tag in
+                                let isSelected = isDeleteModel == false && selectedTags.contains(tag)
+                                
+                                Button {
+                                    if isDeleteModel {
+                                        deleteTag(tag)
+                                        return
+                                    }
+                                    
+                                    if isSelected, let index = selectedTags.firstIndex(of: tag) {
+                                        selectedTags.remove(at: index)
+                                    } else {
+                                        selectedTags.append(tag)
+                                    }
+                                } label: {
+                                    HStack {
+                                        if isDeleteModel {
+                                            Image(systemName: "xmark")
+                                                .foregroundStyle(.red)
+                                        }
+                                        
+                                        Text(tag.label)
+                                            .foregroundStyle(isSelected ? Color.green : Color.primary)
+                                    }
+                                    .padding(.vertical, 8)
+                                    .padding(.horizontal)
+                                    .background {
+                                        RoundedRectangle(cornerRadius: 8)
+                                            .stroke(style: .init(lineWidth: 1))
+                                            .fill(isSelected ? Color.green : Color.primary)
+                                    }
+                                    .contentShape(.rect)
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                        .padding(.top)
+                    }
+                }
+                .padding()
+            }
+            .scrollIndicators(.hidden)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(role: .cancel) { dismiss() }
+                }
+                
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        withAnimation {
+                            isDeleteModel.toggle()
+                        }
+                    } label: {
+                        Label("Delete Tags", systemImage: "trash")
+                            .labelStyle(.iconOnly)
+                    }
+                    .tint(isDeleteModel ? .red : .primary)
+                }
+                
+                ToolbarItem(placement: .confirmationAction) {
+                    Button {
+                        onSelected(selectedTags)
+                        dismiss()
+                    } label: {
+                        Text("Select")
+                    }
+                    .disabled(isDeleteModel)
+                }
+                
+                ToolbarItem(placement: .keyboard) {
+                    HStack {
+                        Spacer()
+                        
+                        Button {
+                            focused = false
+                        } label: {
+                            Text("Done")
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Tags Selection")
+        }
+    }
+    
+    // MARK: - Insert Tag
+    
+    private func insertTag() {
+        if isLabelEmpty { return }
+        
+        let tag = Tag(label: label)
+        modelContext.insert(tag)
+        
+        do {
+            try modelContext.save()
+            label = ""
+        } catch {
+            print("Error inserting tag: \(error.localizedDescription)")
+        }
+    }
+    
+    // MARK: - Delete Tag
+    
+    private func deleteTag(_ tag: Tag) {
+        modelContext.delete(tag)
+        
+        do {
+            try modelContext.save()
+            
+            if selectedTags.contains(tag) {
+                if let index = selectedTags.firstIndex(of: tag) {
+                    selectedTags.remove(at: index)
+                }
+            }
+            
+            if initialTags.contains(tag) {
+                if let index = initialTags.firstIndex(of: tag) {
+                    onDeleteExistingTag(index)
+                }
+            }
+        } catch {
+            print("Error deleting tag: \(error.localizedDescription)")
+        }
+    }
+}
+
+#Preview {
+    TagsSheet(
+        initialTags: [], onSelected: { _ in }, onDeleteExistingTag: { _ in }
+    )
+}
