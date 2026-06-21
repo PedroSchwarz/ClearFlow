@@ -88,7 +88,7 @@ struct TaskListContent: View {
                         Button {
                             viewModel.showFullCalendarView = true
                         } label: {
-                            Label("Full Calendar View", systemImage: "calendar")
+                            Label("Full Calendar", systemImage: "calendar")
                                 .labelStyle(.iconOnly)
                                 .frame(width: 24, height: 24)
                         }
