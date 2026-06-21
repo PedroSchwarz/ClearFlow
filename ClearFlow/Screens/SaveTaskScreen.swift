@@ -277,6 +277,7 @@ struct SaveTaskScreen: View {
         }
         .sheet(isPresented: $viewModel.showTagsSheet) {
             TagsSheet(
+                canAddNewTag: true,
                 initialTags: viewModel.tags,
                 onSelected: { viewModel.tags = $0 },
                 onDeleteExistingTag: { viewModel.tags.remove(at: $0) }

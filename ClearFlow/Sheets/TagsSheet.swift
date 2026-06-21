@@ -30,11 +30,13 @@ struct TagsSheet: View {
         }) != nil
     }
     
+    let canAddNewTag: Bool
     let initialTags: [Tag]
     let onSelected: ([Tag]) -> Void
     let onDeleteExistingTag: ((Int) -> Void)?
 
-    init(initialTags: [Tag], onSelected: @escaping ([Tag]) -> Void, onDeleteExistingTag: ((Int) -> Void)? = nil) {
+    init(canAddNewTag: Bool, initialTags: [Tag], onSelected: @escaping ([Tag]) -> Void, onDeleteExistingTag: ((Int) -> Void)? = nil) {
+        self.canAddNewTag = canAddNewTag
         self.initialTags = initialTags
         self.onSelected = onSelected
         self.onDeleteExistingTag = onDeleteExistingTag
@@ -45,38 +47,42 @@ struct TagsSheet: View {
         NavigationStack {
             ScrollView {
                 LazyVStack(alignment: .leading) {
-                    HStack {
-                        TextField("Tag label", text: $label)
-                            .focused($focused)
-                            .textInputAutocapitalization(.words)
-                            .font(.body)
-                            .padding(.vertical, 8)
-                            .padding(.horizontal)
-                            .background(Color(labelExists ? .red : .systemGray2), in: .rect(cornerRadius: 8).stroke(style: .init()))
-                        
-                        Button {
-                            insertTag()
-                        } label: {
-                            Label("Create Tag", systemImage: "checkmark")
-                                .labelStyle(.iconOnly)
+                    if canAddNewTag {
+                        HStack {
+                            TextField("Tag label", text: $label)
+                                .focused($focused)
+                                .textInputAutocapitalization(.words)
+                                .font(.body)
+                                .padding(.vertical, 8)
+                                .padding(.horizontal)
+                                .background(Color(labelExists ? .red : .systemGray2), in: .rect(cornerRadius: 8).stroke(style: .init()))
+                            
+                            Button {
+                                insertTag()
+                            } label: {
+                                Label("Create Tag", systemImage: "checkmark")
+                                    .labelStyle(.iconOnly)
+                            }
+                            .disabled(isLabelEmpty || labelExists)
+                            .buttonBorderShape(.circle)
+                            .buttonStyle(.glass)
+                            .controlSize(.large)
+                            .tint(.green)
                         }
-                        .disabled(isLabelEmpty || labelExists)
-                        .buttonBorderShape(.circle)
-                        .buttonStyle(.glass)
-                        .controlSize(.large)
-                        .tint(.green)
-                    }
-                    
-                    if labelExists {
-                        Text("Tags need to have unique labels")
-                            .foregroundStyle(.red)
+                        
+                        if labelExists {
+                            Text("Tags need to have unique labels")
+                                .foregroundStyle(.red)
+                        }
                     }
                     
                     if tags.isEmpty {
                         ContentUnavailableView(
                             "No Tags created yet.",
                             systemImage: "tag",
-                            description: Text("Create a new one by typing its name and submiting")
+                            description: canAddNewTag
+                            ? Text("Type a name above and tap the checkmark to add your first tag.")
+                            : Text("Tags can be created when adding or editing a task.")
                         )
                     } else {
                         FlowLayout(spacing: 16) {
@@ -210,6 +216,8 @@ struct TagsSheet: View {
 
 #Preview {
     TagsSheet(
-        initialTags: [], onSelected: { _ in }
+        canAddNewTag: false,
+        initialTags: [],
+        onSelected: { _ in }
     )
 }

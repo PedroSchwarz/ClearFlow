@@ -18,6 +18,7 @@ final class HomeViewModel {
     var showScrollToTop: Bool = false
     var showTagFilterSheet: Bool = false
     var filterTags: [Tag] = []
+    var showFullCalendarView: Bool = false
     
     private let notificationService: NotificationService
     private let calendarService: CalendarService
