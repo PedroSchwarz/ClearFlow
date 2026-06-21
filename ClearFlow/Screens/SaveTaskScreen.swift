@@ -279,8 +279,7 @@ struct SaveTaskScreen: View {
             TagsSheet(
                 canAddNewTag: true,
                 initialTags: viewModel.tags,
-                onSelected: { viewModel.tags = $0 },
-                onDeleteExistingTag: { viewModel.tags.remove(at: $0) }
+                onSelected: { viewModel.tags = $0 }
             )
         }
         .fileImporter(
@@ -295,9 +294,11 @@ struct SaveTaskScreen: View {
                 Button {
                     viewModel.showTagsSheet = true
                 } label: {
-                    Label("Select Tags", systemImage: "tag.fill")
+                    Label("Select Tags", systemImage: "tag")
                 }
+                .tint(viewModel.tags.isEmpty ? nil : .green)
             }
+            
             ToolbarItem(placement: .keyboard) {
                 HStack {
                     Spacer()

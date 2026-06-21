@@ -65,7 +65,7 @@ final class CalendarPageViewModel {
     func didLand(on weekID: UUID) {
         currentWeekID = weekID
         guard let index = weeks.firstIndex(where: { $0.id == weekID }) else { return }
-        
+
         if index < 2 {
             let needed = 2 - index
             for _ in 0..<needed {
@@ -74,7 +74,7 @@ final class CalendarPageViewModel {
                 minOffset = newOffset
             }
         }
-        
+
         let ahead = (weeks.count - 1) - index
         if ahead < 2 {
             let needed = 2 - ahead
@@ -84,6 +84,42 @@ final class CalendarPageViewModel {
                 maxOffset = newOffset
             }
         }
+    }
+
+    func scrollTo(date: Date) {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: .now)
+        let target = calendar.startOfDay(for: date)
+
+        let todayWeekday = calendar.component(.weekday, from: today)
+        let daysFromMondayToday = (todayWeekday - 2 + 7) % 7
+        guard let todayMonday = calendar.date(byAdding: .day, value: -daysFromMondayToday, to: today) else { return }
+
+        let targetWeekday = calendar.component(.weekday, from: target)
+        let daysFromMondayTarget = (targetWeekday - 2 + 7) % 7
+        guard let targetMonday = calendar.date(byAdding: .day, value: -daysFromMondayTarget, to: target) else { return }
+
+        guard let dayDiff = calendar.dateComponents([.day], from: todayMonday, to: targetMonday).day else { return }
+        let weekDiff = dayDiff / 7
+
+        let desiredMax = weekDiff + 2
+        if desiredMax > maxOffset {
+            for offset in (maxOffset + 1)...desiredMax {
+                weeks.append(Week(offset: offset, days: Week.days(for: offset)))
+            }
+            maxOffset = desiredMax
+        }
+
+        let desiredMin = weekDiff - 2
+        if desiredMin < minOffset {
+            for offset in stride(from: minOffset - 1, through: desiredMin, by: -1) {
+                weeks.insert(Week(offset: offset, days: Week.days(for: offset)), at: 0)
+            }
+            minOffset = desiredMin
+        }
+
+        guard let week = weeks.first(where: { $0.offset == weekDiff }), week.id != currentWeekID else { return }
+        currentWeekID = week.id
     }
 }
 
@@ -129,6 +165,9 @@ public struct CalendarPageView: View {
                 .onChange(of: viewModel.currentWeekID) { _, newID in
                     guard let newID else { return }
                     viewModel.didLand(on: newID)
+                }
+                .onChange(of: selectedDate) { _, newDate in
+                    viewModel.scrollTo(date: newDate)
                 }
             }
         }
@@ -198,7 +237,7 @@ private struct WeekRowView: View {
 
 // MARK: - Day Circle
 
-private struct DayCircleView: View {
+struct DayCircleView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     
     let date: Date

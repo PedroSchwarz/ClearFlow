@@ -32,10 +32,15 @@ struct TagsSheet: View {
     
     let canAddNewTag: Bool
     let initialTags: [Tag]
-    let onSelected: ([Tag]) -> Void
+    let onSelected: (([Tag]) -> Void)?
     let onDeleteExistingTag: ((Int) -> Void)?
 
-    init(canAddNewTag: Bool, initialTags: [Tag], onSelected: @escaping ([Tag]) -> Void, onDeleteExistingTag: ((Int) -> Void)? = nil) {
+    init(
+        canAddNewTag: Bool,
+        initialTags: [Tag],
+        onSelected: (([Tag]) -> Void)? = nil,
+        onDeleteExistingTag: ((Int) -> Void)? = nil
+    ) {
         self.canAddNewTag = canAddNewTag
         self.initialTags = initialTags
         self.onSelected = onSelected
@@ -95,6 +100,8 @@ struct TagsSheet: View {
                                         return
                                     }
                                     
+                                    if onSelected == nil { return }
+                                    
                                     if isSelected, let index = selectedTags.firstIndex(of: tag) {
                                         selectedTags.remove(at: index)
                                     } else {
@@ -134,7 +141,7 @@ struct TagsSheet: View {
                 }
                 
                 if onDeleteExistingTag != nil {
-                    ToolbarItem(placement: .topBarTrailing) {
+                    ToolbarItem(placement: .primaryAction) {
                         Button {
                             withAnimation {
                                 isDeleteModel.toggle()
@@ -147,14 +154,28 @@ struct TagsSheet: View {
                     }
                 }
                 
-                ToolbarItem(placement: .confirmationAction) {
-                    Button {
-                        onSelected(selectedTags)
-                        dismiss()
-                    } label: {
-                        Text("Select")
+                ToolbarSpacer(.fixed, placement: .primaryAction)
+                
+                if onSelected != nil {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button {
+                            onSelected?([])
+                            dismiss()
+                        } label: {
+                            Text("Clear")
+                        }
+                        .disabled(selectedTags.isEmpty)
                     }
-                    .disabled(isDeleteModel)
+                    
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button {
+                            onSelected?(selectedTags)
+                            dismiss()
+                        } label: {
+                            Text("Select")
+                        }
+                        .disabled(isDeleteModel)
+                    }
                 }
                 
                 ToolbarItem(placement: .keyboard) {

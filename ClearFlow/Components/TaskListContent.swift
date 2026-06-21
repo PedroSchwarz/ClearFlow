@@ -10,6 +10,7 @@ import SwiftData
 
 struct TaskListContent: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     
     let tasks: [TaskItem]
     @Bindable var viewModel: HomeViewModel
@@ -256,22 +257,44 @@ struct TaskListContent: View {
             )
             .presentationDetents([.medium, .large])
         }
-        .fullScreenCover(isPresented: $viewModel.showFullCalendarView) {
-            NavigationStack {
-                VStack {
-                    DatePicker(selection: $viewModel.selectedDate, displayedComponents: [.date]) {
-                        Text("Select a date")
+        .if(horizontalSizeClass == .regular) {
+            $0
+            .sheet(isPresented: $viewModel.showFullCalendarView) {
+                NavigationStack {
+                    FullCalendarView(
+                        selectedDate: viewModel.selectedDate,
+                        tasksPerDay: viewModel.tasksPerDay(from: tasks)
+                    ) { date in
+                        viewModel.selectDate(date)
+                        viewModel.showFullCalendarView = false
                     }
-                    .datePickerStyle(.graphical)
-                    
-                    Spacer()
-                }
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button(role: .close) { viewModel.showFullCalendarView = false }
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button(role: .close) { viewModel.showFullCalendarView = false }
+                        }
                     }
+                    .navigationTitle("Full Calendar")
                 }
-                .navigationTitle("Full Calendar")
+            }
+        }
+        .if(horizontalSizeClass == .compact) {
+            $0
+            .fullScreenCover(isPresented: $viewModel.showFullCalendarView) {
+                NavigationStack {
+                    FullCalendarView(
+                        selectedDate: viewModel.selectedDate,
+                        tasksPerDay: viewModel.tasksPerDay(from: tasks)
+                    ) { date in
+                        viewModel.selectDate(date)
+                        viewModel.showFullCalendarView = false
+                    }
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button(role: .close) { viewModel.showFullCalendarView = false }
+                        }
+                    }
+                    .navigationTitle("Full Calendar")
+                }
             }
         }
     }
