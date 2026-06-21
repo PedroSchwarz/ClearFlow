@@ -32,9 +32,9 @@ struct TagsSheet: View {
     
     let initialTags: [Tag]
     let onSelected: ([Tag]) -> Void
-    let onDeleteExistingTag: (Int) -> Void
-    
-    init(initialTags: [Tag], onSelected: @escaping ([Tag]) -> Void, onDeleteExistingTag: @escaping (Int) -> Void) {
+    let onDeleteExistingTag: ((Int) -> Void)?
+
+    init(initialTags: [Tag], onSelected: @escaping ([Tag]) -> Void, onDeleteExistingTag: ((Int) -> Void)? = nil) {
         self.initialTags = initialTags
         self.onSelected = onSelected
         self.onDeleteExistingTag = onDeleteExistingTag
@@ -127,16 +127,18 @@ struct TagsSheet: View {
                     Button(role: .cancel) { dismiss() }
                 }
                 
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        withAnimation {
-                            isDeleteModel.toggle()
+                if onDeleteExistingTag != nil {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button {
+                            withAnimation {
+                                isDeleteModel.toggle()
+                            }
+                        } label: {
+                            Label("Delete Tags", systemImage: "trash")
+                                .labelStyle(.iconOnly)
                         }
-                    } label: {
-                        Label("Delete Tags", systemImage: "trash")
-                            .labelStyle(.iconOnly)
+                        .tint(isDeleteModel ? .red : .primary)
                     }
-                    .tint(isDeleteModel ? .red : .primary)
                 }
                 
                 ToolbarItem(placement: .confirmationAction) {
@@ -197,7 +199,7 @@ struct TagsSheet: View {
             
             if initialTags.contains(tag) {
                 if let index = initialTags.firstIndex(of: tag) {
-                    onDeleteExistingTag(index)
+                    onDeleteExistingTag?(index)
                 }
             }
         } catch {
@@ -208,6 +210,6 @@ struct TagsSheet: View {
 
 #Preview {
     TagsSheet(
-        initialTags: [], onSelected: { _ in }, onDeleteExistingTag: { _ in }
+        initialTags: [], onSelected: { _ in }
     )
 }

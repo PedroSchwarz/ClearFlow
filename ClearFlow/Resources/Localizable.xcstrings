@@ -1958,6 +1958,9 @@
         }
       }
     },
+    "Filter by Tags" : {
+
+    },
     "Focus" : {
       "localizations" : {
         "de" : {
@@ -2013,6 +2016,9 @@
           }
         }
       }
+    },
+    "Full Calendar View" : {
+
     },
     "Generate Subtasks" : {
       "comment" : "A button that generates subtasks for a task.",

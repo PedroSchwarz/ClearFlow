@@ -57,30 +57,55 @@ struct TaskListContent: View {
                             .listRowBackground(Color.clear)
                         }
                         
-                        VStack(alignment: .leading, spacing: 6) {
-                            HStack(alignment: .bottom) {
-                                Text("Current Progress")
-                                    .font(.title3.bold())
+                        HStack(spacing: .zero) {
+                            VStack(alignment: .leading, spacing: 6) {
+                                HStack(alignment: .bottom) {
+                                    Text("Current Progress")
+                                        .font(.title3.bold())
+                                    
+                                    Spacer()
+                                    
+                                    if subscriptionService.isPremium == false {
+                                        Text("**\(selectedDateTasks.count)/10**")
+                                            .font(.callout)
+                                            .foregroundStyle(.secondary)
+                                            .monospaced()
+                                    }
+                                }
                                 
-                                Spacer()
-                                
-                                if subscriptionService.isPremium == false {
-                                    Text("**\(selectedDateTasks.count)/10**")
-                                        .font(.callout)
+                                if viewModel.completedTasksCount(from: tasks) == viewModel.totalTasksCount(from: tasks) {
+                                    Text("All tasks completed")
+                                        .font(.subheadline)
                                         .foregroundStyle(.secondary)
-                                        .monospaced()
+                                } else {
+                                    Text("**\(viewModel.completedTasksCount(from: tasks))** of \(viewModel.totalTasksCount(from: tasks)) completed")
+                                        .font(.subheadline)
+                                        .foregroundStyle(.secondary)
                                 }
                             }
                             
-                            if viewModel.completedTasksCount(from: tasks) == viewModel.totalTasksCount(from: tasks) {
-                                Text("All tasks completed")
-                                    .font(.subheadline)
-                                    .foregroundStyle(.secondary)
-                            } else {
-                                Text("**\(viewModel.completedTasksCount(from: tasks))** of \(viewModel.totalTasksCount(from: tasks)) completed")
-                                    .font(.subheadline)
-                                    .foregroundStyle(.secondary)
+                            Spacer(minLength: 16)
+                            
+                            Button {
+                                viewModel.showTagFilterSheet = true
+                            } label: {
+                                Label("Filter by Tags", systemImage: "tag")
+                                    .labelStyle(.iconOnly)
+                                    .frame(width: 24, height: 24)
                             }
+                            .buttonBorderShape(.circle)
+                            .buttonStyle(.glass)
+                            .tint(viewModel.filterTags.isEmpty ? .primary : .green)
+                            
+                            Button {
+                                
+                            } label: {
+                                Label("Full Calendar View", systemImage: "calendar")
+                                    .labelStyle(.iconOnly)
+                                    .frame(width: 24, height: 24)
+                            }
+                            .buttonBorderShape(.circle)
+                            .buttonStyle(.glass)
                         }
                         .listRowSeparator(.hidden)
                         .listRowBackground(Color.clear)
@@ -211,6 +236,12 @@ struct TaskListContent: View {
                     .animation(.smooth, value: viewModel.showScrollToTop)
                 }
             }
+        }
+        .sheet(isPresented: $viewModel.showTagFilterSheet) {
+            TagsSheet(
+                initialTags: viewModel.filterTags,
+                onSelected: { viewModel.filterTags = $0 }
+            )
         }
     }
     

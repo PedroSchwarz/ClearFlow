@@ -16,6 +16,8 @@ final class HomeViewModel {
     var search: String = ""
     var showAISuggestions: Bool = false
     var showScrollToTop: Bool = false
+    var showTagFilterSheet: Bool = false
+    var filterTags: [Tag] = []
     
     private let notificationService: NotificationService
     private let calendarService: CalendarService
@@ -34,8 +36,13 @@ final class HomeViewModel {
     func filteredTasks(from tasks: [TaskItem]) -> [TaskItem] {
         let dayTasks = selectedDateTasks(from: tasks)
         let trimmed = search.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return dayTasks }
-        return dayTasks.filter { $0.title.localizedCaseInsensitiveContains(trimmed) }
+        let searched = trimmed.isEmpty
+            ? dayTasks
+            : dayTasks.filter { $0.title.localizedCaseInsensitiveContains(trimmed) }
+        guard filterTags.isEmpty == false else { return searched }
+        return searched.filter { task in
+            filterTags.contains(where: { task.notNullTags.contains($0) })
+        }
     }
     
     func completedTasksCount(from tasks: [TaskItem]) -> Int {
