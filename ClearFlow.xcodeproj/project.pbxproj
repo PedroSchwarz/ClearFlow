@@ -76,6 +76,7 @@
 			membershipExceptions = (
 				"Extensions/Color+Extensions.swift",
 				Models/Checklist.swift,
+				Models/Tag.swift,
 				Models/TaskItem.swift,
 				Services/NotificationService.swift,
 				Shared/ModelContainerProvider.swift,
@@ -105,6 +106,7 @@
 				Intents/ShowTodayTasksIntent.swift,
 				Intents/ToggleTaskIntent.swift,
 				Models/Checklist.swift,
+				Models/Tag.swift,
 				Models/TaskItem.swift,
 				Shared/ModelContainerProvider.swift,
 			);

@@ -10,6 +10,7 @@ import SwiftData
 
 struct TaskListContent: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     
     let tasks: [TaskItem]
     @Bindable var viewModel: HomeViewModel
@@ -44,19 +45,7 @@ struct TaskListContent: View {
                             .onDisappear { viewModel.showScrollToTop = true }
                     }
                     
-                    if selectedDateTasks.isEmpty == false {
-                        if hasReachedTasksLimitsForToday {
-                            Button {
-                                onRouteSelected(.settings)
-                            } label: {
-                                Text("Unlock unlimited tasks—past, present, and future—and more with a Premium subscription.")
-                                    .foregroundStyle(.secondary)
-                            }
-                            .buttonStyle(.plain)
-                            .listRowSeparator(.hidden)
-                            .listRowBackground(Color.clear)
-                        }
-                        
+                    HStack(spacing: .zero) {
                         VStack(alignment: .leading, spacing: 6) {
                             HStack(alignment: .bottom) {
                                 Text("Current Progress")
@@ -82,10 +71,47 @@ struct TaskListContent: View {
                                     .foregroundStyle(.secondary)
                             }
                         }
-                        .listRowSeparator(.hidden)
-                        .listRowBackground(Color.clear)
-                        .transition(.opacity)
-                        .animation(.bouncy, value: viewModel.selectedDate)
+                        
+                        Spacer(minLength: 16)
+                        
+                        Button {
+                            viewModel.showTagFilterSheet = true
+                        } label: {
+                            Label("Filter by Tags", systemImage: "tag")
+                                .labelStyle(.iconOnly)
+                                .frame(width: 24, height: 24)
+                        }
+                        .buttonBorderShape(.circle)
+                        .buttonStyle(.glass)
+                        .tint(viewModel.filterTags.isEmpty ? .primary : .green)
+                        
+                        Button {
+                            viewModel.showFullCalendarView = true
+                        } label: {
+                            Label("Full Calendar View", systemImage: "calendar")
+                                .labelStyle(.iconOnly)
+                                .frame(width: 24, height: 24)
+                        }
+                        .buttonBorderShape(.circle)
+                        .buttonStyle(.glass)
+                    }
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+                    .transition(.opacity)
+                    .animation(.bouncy, value: viewModel.selectedDate)
+                    
+                    if selectedDateTasks.isEmpty == false {
+                        if hasReachedTasksLimitsForToday {
+                            Button {
+                                onRouteSelected(.settings)
+                            } label: {
+                                Text("Unlock unlimited tasks—past, present, and future—and more with a Premium subscription.")
+                                    .foregroundStyle(.secondary)
+                            }
+                            .buttonStyle(.plain)
+                            .listRowSeparator(.hidden)
+                            .listRowBackground(Color.clear)
+                        }
                         
                         ForEach(filteredTasks) { task in
                             Button {
@@ -110,7 +136,27 @@ struct TaskListContent: View {
                                             .foregroundStyle(.secondary)
                                             .lineLimit(2)
                                     }
-                                    
+
+                                    if task.notNullTags.isEmpty == false {
+                                        FlowLayout(spacing: 6) {
+                                            ForEach(task.notNullTags) { tag in
+                                                Text(tag.label)
+                                                    .foregroundStyle(task.color)
+                                                    .font(.caption)
+                                                    .lineLimit(1)
+                                                    .padding(.vertical, 4)
+                                                    .padding(.horizontal, 8)
+                                                    .background {
+                                                        RoundedRectangle(cornerRadius: 6)
+                                                            .stroke(style: .init(lineWidth: 1))
+                                                            .fill(task.color)
+                                                    }
+                                                
+                                            }
+                                        }
+                                        .padding(.top, 2)
+                                    }
+
                                     HStack(spacing: 6) {
                                         if task.completed {
                                             Text("Completed")
@@ -173,6 +219,17 @@ struct TaskListContent: View {
                         .listRowBackground(Color.clear)
                         .transition(.opacity)
                         .animation(.bouncy, value: viewModel.selectedDate)
+                    } else if filteredTasks.isEmpty {
+                        ContentUnavailableView {
+                            Label("No tasks found", systemImage: "tag.slash")
+                        } description: {
+                            Text("You have no tasks for the current tags and/or search term. Try removing some tags or clearing the search.")
+                                .multilineTextAlignment(.center)
+                        }
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
+                        .transition(.opacity)
+                        .animation(.bouncy, value: viewModel.filterTags)
                     }
                 }
                 
@@ -189,6 +246,54 @@ struct TaskListContent: View {
                     .buttonStyle(.glass)
                     .scaleEffect(viewModel.showScrollToTop ? 1 : 0)
                     .animation(.smooth, value: viewModel.showScrollToTop)
+                }
+            }
+        }
+        .sheet(isPresented: $viewModel.showTagFilterSheet) {
+            TagsSheet(
+                canAddNewTag: false,
+                initialTags: viewModel.filterTags,
+                onSelected: { viewModel.filterTags = $0 }
+            )
+            .presentationDetents([.medium, .large])
+        }
+        .if(horizontalSizeClass == .regular) {
+            $0
+            .sheet(isPresented: $viewModel.showFullCalendarView) {
+                NavigationStack {
+                    FullCalendarView(
+                        selectedDate: viewModel.selectedDate,
+                        tasksPerDay: viewModel.tasksPerDay(from: tasks)
+                    ) { date in
+                        viewModel.selectDate(date)
+                        viewModel.showFullCalendarView = false
+                    }
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button(role: .close) { viewModel.showFullCalendarView = false }
+                        }
+                    }
+                    .navigationTitle("Full Calendar")
+                }
+            }
+        }
+        .if(horizontalSizeClass == .compact) {
+            $0
+            .fullScreenCover(isPresented: $viewModel.showFullCalendarView) {
+                NavigationStack {
+                    FullCalendarView(
+                        selectedDate: viewModel.selectedDate,
+                        tasksPerDay: viewModel.tasksPerDay(from: tasks)
+                    ) { date in
+                        viewModel.selectDate(date)
+                        viewModel.showFullCalendarView = false
+                    }
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button(role: .close) { viewModel.showFullCalendarView = false }
+                        }
+                    }
+                    .navigationTitle("Full Calendar")
                 }
             }
         }

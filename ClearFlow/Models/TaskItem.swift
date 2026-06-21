@@ -32,6 +32,9 @@ final class TaskItem: Identifiable {
     @Relationship(deleteRule: .cascade, inverse: \Checklist.task)
     var checklistItems: [Checklist]? = []
     
+    @Relationship(deleteRule: .nullify, inverse: \Tag.tasks)
+    var tags: [Tag]? = []
+    
     #Index<TaskItem>([\.dueDate, \.completed])
     
     var hasChecklistItems: Bool {
@@ -47,6 +50,8 @@ final class TaskItem: Identifiable {
     }
     
     var notNullChecklist: [Checklist] { checklistItems ?? [] }
+    
+    var notNullTags: [Tag] { tags ?? [] }
     
     var hasDrawing: Bool { drawingData != nil }
     
@@ -100,7 +105,8 @@ final class TaskItem: Identifiable {
         documents: [Data] = [],
         documentNames: [String] = [],
         color: Color = .primary,
-        checklist: [Checklist] = []
+        checklist: [Checklist] = [],
+        tags: [Tag] = []
     ) {
         self.title = title
         self.notes = notes
@@ -111,6 +117,7 @@ final class TaskItem: Identifiable {
         self.dueDate = dueDate
         self.notify = notify
         self.checklistItems = checklist
+        self.tags = tags
         self.completed = false
         self.completedAt = nil
         self.createdAt = .now

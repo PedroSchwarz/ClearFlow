@@ -31,6 +31,25 @@ struct SaveTaskScreen: View {
         ScreenBackground {
             ScrollViewReader { proxy in
                 List {
+                    if viewModel.tags.isEmpty == false {
+                        FlowLayout(spacing: 16) {
+                            ForEach(viewModel.tags) { tag in
+                                Text(tag.label)
+                                    .foregroundStyle(viewModel.color)
+                                    .padding(.vertical, 8)
+                                    .padding(.horizontal)
+                                    .background {
+                                        RoundedRectangle(cornerRadius: 8)
+                                            .stroke(style: .init(lineWidth: 1))
+                                            .fill(viewModel.color)
+                                    }
+                            }
+                        }
+                        .listRowInsets(.top, .zero)
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
+                    }
+                    
                     VStack(alignment: .leading) {
                         HStack {
                             Text("Title")
@@ -56,7 +75,6 @@ struct SaveTaskScreen: View {
                                 .datePickerStyle(.compact)
                         }
                     }
-                    .padding(.top)
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
                     
@@ -257,6 +275,13 @@ struct SaveTaskScreen: View {
         .fullScreenCover(isPresented: $viewModel.showDrawingCanvas) {
             DrawingSheet(drawingData: $viewModel.drawingData)
         }
+        .sheet(isPresented: $viewModel.showTagsSheet) {
+            TagsSheet(
+                canAddNewTag: true,
+                initialTags: viewModel.tags,
+                onSelected: { viewModel.tags = $0 }
+            )
+        }
         .fileImporter(
             isPresented: $viewModel.showDocumentPicker,
             allowedContentTypes: [.pdf],
@@ -265,6 +290,15 @@ struct SaveTaskScreen: View {
             viewModel.handleImportedDocuments(result)
         }
         .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    viewModel.showTagsSheet = true
+                } label: {
+                    Label("Select Tags", systemImage: "tag")
+                }
+                .tint(viewModel.tags.isEmpty ? nil : .green)
+            }
+            
             ToolbarItem(placement: .keyboard) {
                 HStack {
                     Spacer()

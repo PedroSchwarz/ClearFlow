@@ -34,6 +34,29 @@ struct TaskScreen: View {
         
         ScreenBackground {
             List {
+                if task.notNullTags.isEmpty == false {
+                    ScrollView(.horizontal) {
+                        LazyHStack(spacing: 16) {
+                            ForEach(task.notNullTags) { tag in
+                                Text(tag.label)
+                                    .foregroundStyle(task.color)
+                                    .padding(.vertical, 8)
+                                    .padding(.horizontal)
+                                    .background {
+                                        RoundedRectangle(cornerRadius: 8)
+                                            .stroke(style: .init(lineWidth: 1))
+                                            .fill(task.color)
+                                    }
+                            }
+                        }
+                    }
+                    .contentMargins(.horizontal, 16)
+                    .scrollIndicators(.hidden)
+                    .listRowSeparator(.hidden)
+                    .listRowInsets(.all, .zero)
+                    .listRowBackground(Color.clear)
+                }
+                
                 HStack(spacing: 16) {
                     Button {
                         viewModel.toggleTaskCompleted(context: modelContext)
@@ -115,7 +138,7 @@ struct TaskScreen: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding()
-                    .background(Color(.systemGray6), in: .rect(cornerRadius: 16))
+                    .background(Color(.systemGray6), in: .rect(cornerRadius: 8))
                     
                     VStack(alignment: .leading, spacing: 12) {
                         HStack {

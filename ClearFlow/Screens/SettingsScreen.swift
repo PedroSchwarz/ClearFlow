@@ -18,11 +18,26 @@ struct SettingsScreen: View {
     
     @Bindable private var subscriptionService = SubscriptionsService.shared
     @State private var showTutorial: Bool = false
-    @State private var showSubscriptionSheet:Bool = false
+    @State private var showSubscriptionSheet: Bool = false
+    @State private var showTagsSheet: Bool = false
     
     var body: some View {
         ScreenBackground {
             Form {
+                Section {
+                    Button {
+                        showTagsSheet = true
+                    } label: {
+                        Text("Manage tags")
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                } header: {
+                    Text("Tags")
+                        .font(.title)
+                }
+                
                 Section {
                     Toggle("Enable FaceID", isOn: $useFaceID)
                 } header: {
@@ -183,17 +198,25 @@ struct SettingsScreen: View {
         .sheet(isPresented: $showSubscriptionSheet) {
             SubscriptionSheet()
         }
+        .sheet(isPresented: $showTagsSheet) {
+            TagsSheet(
+                canAddNewTag: true,
+                initialTags: [],
+                onDeleteExistingTag: { _ in }
+            )
+            .presentationDetents([.medium, .large])
+        }
         .if(horizontalSizeClass == .regular) {
             $0
-                .sheet(isPresented: $showTutorial) {
-                    TutorialScreen(showActions: false)
-                }
+            .sheet(isPresented: $showTutorial) {
+                TutorialScreen(showActions: false)
+            }
         }
         .if(horizontalSizeClass == .compact) {
             $0
-                .fullScreenCover(isPresented: $showTutorial) {
-                    TutorialScreen(showActions: false)
-                }
+            .fullScreenCover(isPresented: $showTutorial) {
+                TutorialScreen(showActions: false)
+            }
         }
     }
 }
