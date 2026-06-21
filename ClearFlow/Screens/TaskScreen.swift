@@ -138,7 +138,7 @@ struct TaskScreen: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding()
-                    .background(Color(.systemGray6), in: .rect(cornerRadius: 16))
+                    .background(Color(.systemGray6), in: .rect(cornerRadius: 8))
                     
                     VStack(alignment: .leading, spacing: 12) {
                         HStack {

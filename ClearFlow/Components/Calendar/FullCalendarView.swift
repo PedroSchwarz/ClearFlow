@@ -102,7 +102,7 @@ struct FullCalendarView: View {
             .padding(.horizontal)
 
             HStack(spacing: 4) {
-                ForEach(Self.weekdaySymbols, id: \.self) { symbol in
+                ForEach(Array(Self.weekdaySymbols.enumerated()), id: \.offset) { _, symbol in
                     Text(symbol)
                         .font(.caption.bold())
                         .foregroundStyle(.secondary)
