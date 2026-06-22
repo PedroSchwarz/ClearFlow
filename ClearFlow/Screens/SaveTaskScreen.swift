@@ -14,6 +14,7 @@ struct SaveTaskScreen: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.colorScheme) private var colorScheme
     
     @Bindable private var subscriptionService = SubscriptionsService.shared
     @Bindable private var audioRecorder = AudioRecorderService.shared
@@ -365,6 +366,12 @@ struct SaveTaskScreen: View {
         }
         .navigationTitle(viewModel.isEditing ? "Update Task" : "Create Task")
         .disabled(viewModel.isSaving)
+        .onAppear { viewModel.applyDefaultColor(for: colorScheme) }
+        .onChange(of: colorScheme, { old, newValue in
+            if old != newValue {
+                viewModel.applyDefaultColor(for: newValue)
+            }
+        })
         .onDisappear {
             if audioRecorder.isRecording {
                 audioRecorder.cancel()

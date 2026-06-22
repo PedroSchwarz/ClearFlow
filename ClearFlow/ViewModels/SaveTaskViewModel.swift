@@ -22,7 +22,7 @@ final class SaveTaskViewModel {
     var images: [Data] = []
     var documents: [Data] = []
     var documentNames: [String] = []
-    var color: Color = .white
+    var color: Color = .black
     var checklist: [Checklist] = []
     var editingChecklistItem: Checklist? = nil
     var checklistTitle: String = ""
@@ -238,6 +238,11 @@ final class SaveTaskViewModel {
         if notify && canNotify == false {
             notify = false
         }
+    }
+    
+    func applyDefaultColor(for colorScheme: ColorScheme) {
+        guard task == nil else { return }
+        color = colorScheme == .dark ? .white : .black
     }
     
     // MARK: AI Checklist Generation
