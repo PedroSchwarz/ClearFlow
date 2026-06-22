@@ -19,6 +19,7 @@ struct TaskScreen: View {
     @State private var viewModel: TaskDetailViewModel
     @State private var showSubtaskSheet: Bool = false
     @State private var showFocusTimer: Bool = false
+    @State private var shareURLs: TaskShareURLs?
     
     let onEdit: () -> Void
     
@@ -28,13 +29,61 @@ struct TaskScreen: View {
     }
     
     private var task: TaskItem { viewModel.task }
+
+    private var shareFingerprint: String {
+        let tagSig = task.notNullTags.map(\.label).joined(separator: "|")
+        let checklistSig = task.notNullChecklist
+            .map { "\($0.order):\($0.completed ? 1 : 0):\($0.title)" }
+            .joined(separator: "|")
+        return [
+            task.title,
+            task.notes,
+            ISO8601DateFormatter().string(from: task.dueDate),
+            task.completed ? "1" : "0",
+            "img\(task.images.count)",
+            "doc\(task.documents.count)",
+            "audio\(task.audioRecording?.count ?? 0)",
+            "draw\(task.drawingData?.count ?? 0)",
+            tagSig,
+            checklistSig
+        ].joined(separator: "::")
+    }
     
     var body: some View {
         let isPremium = subscriptionService.isPremium
-        
+
         ScreenBackground {
-            List {
-                if task.notNullTags.isEmpty == false {
+            taskList(isPremium: isPremium)
+        }
+        .onChange(of: viewModel.duplicate) { _, newValue in
+            viewModel.handleDuplicateChange(newValue)
+        }
+        .task(id: shareFingerprint) {
+            shareURLs = try? task.makeShareURLs()
+        }
+        .fullScreenCover(isPresented: $viewModel.showImageCarousel) {
+            FullScreenImageCarousel(
+                images: task.images,
+                selectedIndex: $viewModel.selectedImageIndex
+            )
+        }
+        .quickLookPreview($viewModel.previewDocumentURL)
+        .fullScreenCover(isPresented: $showFocusTimer) {
+            FocusTimerScreen(task: task)
+        }
+        .sheet(isPresented: $showSubtaskSheet) {
+            AISubtaskSheet(task: task)
+        }
+        .toolbar { toolbarContent(isPremium: isPremium) }
+        .safeAreaInset(edge: .top) {
+            topInset(isPremium: isPremium)
+        }
+    }
+
+    @ViewBuilder
+    private func taskList(isPremium: Bool) -> some View {
+        List {
+            if task.notNullTags.isEmpty == false {
                     ScrollView(.horizontal) {
                         LazyHStack(spacing: 16) {
                             ForEach(task.notNullTags) { tag in
@@ -324,95 +373,117 @@ struct TaskScreen: View {
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
                 }
-            }
-            .listStyle(.plain)
-            .scrollIndicators(.hidden)
         }
-        .onChange(of: viewModel.duplicate) { _, newValue in
-            viewModel.handleDuplicateChange(newValue)
-        }
-        .fullScreenCover(isPresented: $viewModel.showImageCarousel) {
-            FullScreenImageCarousel(
-                images: task.images,
-                selectedIndex: $viewModel.selectedImageIndex
-            )
-        }
-        .quickLookPreview($viewModel.previewDocumentURL)
-        .fullScreenCover(isPresented: $showFocusTimer) {
-            FocusTimerScreen(task: task)
-        }
-        .sheet(isPresented: $showSubtaskSheet) {
-            AISubtaskSheet(task: task)
-        }
-        .toolbar {
-            if isPremium && AISubtaskService.shared.isAvailable {
-                ToolbarItem {
-                    Button("Break into Subtasks", systemImage: "sparkles") {
-                        showSubtaskSheet = true
-                    }
-                }
-            }
-            
-            ToolbarItem {
-                Button("Edit Task", systemImage: "pencil", action: onEdit)
-            }
-            
-            if isPremium {
-                ToolbarItem(placement: .principal) {
-                    Text(task.dueDate, format: .dateTime.day().month().year())
-                }
-            }
-        }
-        .safeAreaInset(edge: .top) {
-            VStack(alignment: .leading) {
-                Text(task.title)
-                    .font(.title.bold())
-                
-                HStack(spacing: .zero) {
-                    if isPremium {
-                        Button {
-                            showFocusTimer = true
-                        } label: {
-                            Label("Focus", systemImage: "timer")
-                                .contentTransition(.symbolEffect(.replace))
-                        }
-                        .buttonStyle(.glass)
-                        .tint(.accentColor)
-                    }
-                    
-                    if task.eventIdentifier != nil {
-                        Button {
-                            CalendarService.shared.openEventInCalendar(date: task.dueDate)
-                        } label: {
-                            Label("View in Calendar", systemImage: "calendar")
-                                .padding(2)
-                        }
-                        .labelStyle(.iconOnly)
-                        .buttonBorderShape(.circle)
-                        .buttonStyle(.glass)
-                        .tint(.red)
-                    }
-                    
-                    Spacer()
-                    
-                    if viewModel.showTopToggle {
-                        Button {
-                            viewModel.toggleTaskCompleted(context: modelContext)
-                        } label: {
-                            Label {
-                                Text(task.completed ? "Mark as Incomplete" : "Mark as Complete")
-                            } icon: {
-                                Image(systemName: task.completed ? "xmark.circle" : "checkmark.circle")
-                                    .foregroundStyle(task.completed ? .orange : .green)
-                            }
+        .listStyle(.plain)
+        .scrollIndicators(.hidden)
+    }
+
+    @ViewBuilder
+    private func topInset(isPremium: Bool) -> some View {
+        VStack(alignment: .leading) {
+            Text(task.title)
+                .font(.title.bold())
+
+            HStack(spacing: .zero) {
+                if isPremium {
+                    Button {
+                        showFocusTimer = true
+                    } label: {
+                        Label("Focus", systemImage: "timer")
                             .contentTransition(.symbolEffect(.replace))
-                        }
-                        .buttonStyle(.glass)
                     }
+                    .buttonStyle(.glass)
+                    .tint(.accentColor)
+                }
+
+                if task.eventIdentifier != nil {
+                    Button {
+                        CalendarService.shared.openEventInCalendar(date: task.dueDate)
+                    } label: {
+                        Label("View in Calendar", systemImage: "calendar")
+                            .padding(2)
+                    }
+                    .labelStyle(.iconOnly)
+                    .buttonBorderShape(.circle)
+                    .buttonStyle(.glass)
+                    .tint(.red)
+                }
+
+                Spacer()
+
+                if viewModel.showTopToggle {
+                    Button {
+                        viewModel.toggleTaskCompleted(context: modelContext)
+                    } label: {
+                        Label {
+                            Text(task.completed ? "Mark as Incomplete" : "Mark as Complete")
+                        } icon: {
+                            Image(systemName: task.completed ? "xmark.circle" : "checkmark.circle")
+                                .foregroundStyle(task.completed ? .orange : .green)
+                        }
+                        .contentTransition(.symbolEffect(.replace))
+                    }
+                    .buttonStyle(.glass)
                 }
             }
-            .padding([.horizontal, .bottom])
-            .background(.bar)
+        }
+        .padding([.horizontal, .bottom])
+        .background(.bar)
+    }
+
+    @ToolbarContentBuilder
+    private func toolbarContent(isPremium: Bool) -> some ToolbarContent {
+        if isPremium && AISubtaskService.shared.isAvailable {
+            ToolbarItem {
+                Button("Break into Subtasks", systemImage: "sparkles") {
+                    showSubtaskSheet = true
+                }
+            }
+        }
+
+        ToolbarItem {
+            Button("Edit Task", systemImage: "pencil", action: onEdit)
+        }
+
+        if let urls = shareURLs {
+            ToolbarItem {
+                shareMenu(urls: urls)
+            }
+        }
+
+        if isPremium {
+            ToolbarItem(placement: .principal) {
+                Text(task.dueDate, format: .dateTime.day().month().year())
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func shareMenu(urls: TaskShareURLs) -> some View {
+        let hasAttachments = urls.images.isEmpty == false
+            || urls.audio != nil
+            || urls.documents.isEmpty == false
+
+        Menu {
+            if hasAttachments {
+                ShareLink("Share All", items: urls.all)
+            }
+
+            ShareLink("Share Text", item: urls.text)
+
+            if urls.images.isEmpty == false {
+                ShareLink("Share Images", items: urls.images)
+            }
+
+            if let audio = urls.audio {
+                ShareLink("Share Audio", item: audio)
+            }
+
+            if urls.documents.isEmpty == false {
+                ShareLink("Share Documents", items: urls.documents)
+            }
+        } label: {
+            Label("Share Task", systemImage: "square.and.arrow.up")
         }
     }
 }

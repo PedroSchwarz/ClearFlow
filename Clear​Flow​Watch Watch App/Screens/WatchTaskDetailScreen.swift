@@ -39,17 +39,17 @@ struct WatchTaskDetailScreen: View {
                 }
             }
             
+            if viewModel.task.hasAudioRecording, let data = viewModel.task.audioRecording {
+                Section("Audio Note") {
+                    WatchAudioPlayerView(data: data, duration: viewModel.task.audioDuration)
+                }
+            }
+            
             if !viewModel.task.images.isEmpty {
                 TaskImagesSection(
                     images: viewModel.task.images,
                     onSelectImage: { viewModel.selectImage(at: $0) }
                 )
-            }
-            
-            if viewModel.task.hasAudioRecording, let data = viewModel.task.audioRecording {
-                Section("Audio Note") {
-                    WatchAudioPlayerView(data: data, duration: viewModel.task.audioDuration)
-                }
             }
             
             if !viewModel.task.documents.isEmpty {

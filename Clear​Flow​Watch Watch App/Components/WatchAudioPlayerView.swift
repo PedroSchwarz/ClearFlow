@@ -36,6 +36,7 @@ struct WatchAudioPlayerView: View {
             ProgressView(value: min(currentTime, effectiveDuration), total: max(effectiveDuration, 0.01))
                 .tint(.blue)
         }
+        .padding(.vertical, 8)
         .onDisappear {
             stopTicking()
             player?.stop()
