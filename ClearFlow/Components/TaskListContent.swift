@@ -125,6 +125,20 @@ struct TaskListContent: View {
                                         
                                         Spacer(minLength: 32)
                                         
+                                        if task.hasAttachments {
+                                            Image(systemName: "paperclip")
+                                                .resizable()
+                                                .scaledToFit()
+                                                .frame(width: 16)
+                                        }
+                                        
+                                        if task.hasAudioRecording {
+                                            Image(systemName: "microphone.fill")
+                                                .resizable()
+                                                .scaledToFit()
+                                                .frame(width: 12)
+                                        }
+                                        
                                         Image(systemName: "circle.fill")
                                             .foregroundStyle(task.color)
                                             .shadow(radius: 2)

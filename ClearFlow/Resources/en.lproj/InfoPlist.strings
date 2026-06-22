@@ -8,3 +8,4 @@
 
 "NSFaceIDUsageDescription" = "ClearFlow uses Face ID to securely protect and provide quick access to your account.";
 "NSPhotoLibraryUsageDescription" = "ClearFlow needs access to your photos so you can select and store images for your tasks.";
+"NSMicrophoneUsageDescription" = "ClearFlow uses the microphone to record an audio note for your task.";

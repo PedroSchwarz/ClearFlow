@@ -107,6 +107,109 @@ struct MultiImagePicker: View {
     }
 }
 
+
+struct MultiImagePickerCircularButton: View {
+    @State private var selectedImages: [PhotosPickerItem] = []
+    
+    let images: [Data]
+    let onImagesChanged: ([Data]) -> Void
+    
+    var body: some View {
+        PhotosPicker(
+            selection: $selectedImages,
+            maxSelectionCount: 10,
+            matching: .images,
+            photoLibrary: .shared()
+        ) {
+            Label("Attach images", systemImage: "photo")
+                .labelStyle(.iconOnly)
+                .contentShape(.circle)
+        }
+        .buttonBorderShape(.circle)
+        .buttonStyle(.glass)
+        .controlSize(.large)
+        .onChange(of: selectedImages) { _, newItems in
+            guard newItems.isEmpty == false else { return }
+            Task {
+                var rawData: [Data] = []
+                for item in newItems {
+                    guard let data = try await item.loadTransferable(type: Data.self)
+                    else { continue }
+                    rawData.append(data)
+                }
+                
+                let compressed = await Task.detached {
+                    await withTaskGroup(of: Data?.self, returning: [Data].self) { group in
+                        for data in rawData {
+                            group.addTask {
+                                compressImageData(data)
+                            }
+                        }
+                        var results: [Data] = []
+                        for await result in group {
+                            if let result { results.append(result) }
+                        }
+                        return results
+                    }
+                }.value
+                
+                selectedImages = []
+                onImagesChanged(images + compressed)
+            }
+        }
+    }
+}
+
+struct MultiImagePickerToolbarItem: View {
+    @State private var selectedImages: [PhotosPickerItem] = []
+    
+    let images: [Data]
+    let onImagesChanged: ([Data]) -> Void
+    
+    var body: some View {
+        PhotosPicker(
+            selection: $selectedImages,
+            maxSelectionCount: 10,
+            matching: .images,
+            photoLibrary: .shared()
+        ) {
+            Label("Attach images", systemImage: "photo")
+                .labelStyle(.iconOnly)
+                .contentShape(.circle)
+        }
+        .onChange(of: selectedImages) { _, newItems in
+            guard newItems.isEmpty == false else { return }
+            Task {
+                var rawData: [Data] = []
+                for item in newItems {
+                    guard let data = try await item.loadTransferable(type: Data.self)
+                    else { continue }
+                    rawData.append(data)
+                }
+                
+                let compressed = await Task.detached {
+                    await withTaskGroup(of: Data?.self, returning: [Data].self) { group in
+                        for data in rawData {
+                            group.addTask {
+                                compressImageData(data)
+                            }
+                        }
+                        var results: [Data] = []
+                        for await result in group {
+                            if let result { results.append(result) }
+                        }
+                        return results
+                    }
+                }.value
+                
+                selectedImages = []
+                onImagesChanged(images + compressed)
+            }
+        }
+    }
+}
+
+
 #Preview {
     ImagePicker(data: nil) { _ in }
 }

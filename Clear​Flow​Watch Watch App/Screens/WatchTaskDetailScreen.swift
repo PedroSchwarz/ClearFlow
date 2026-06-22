@@ -46,6 +46,12 @@ struct WatchTaskDetailScreen: View {
                 )
             }
             
+            if viewModel.task.hasAudioRecording, let data = viewModel.task.audioRecording {
+                Section("Audio Note") {
+                    WatchAudioPlayerView(data: data, duration: viewModel.task.audioDuration)
+                }
+            }
+            
             if !viewModel.task.documents.isEmpty {
                 TaskDocumentsSection(
                     documents: viewModel.task.documents,

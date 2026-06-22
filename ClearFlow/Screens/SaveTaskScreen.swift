@@ -16,6 +16,7 @@ struct SaveTaskScreen: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     
     @Bindable private var subscriptionService = SubscriptionsService.shared
+    @Bindable private var audioRecorder = AudioRecorderService.shared
     
     @State private var viewModel: SaveTaskViewModel
     
@@ -140,11 +141,34 @@ struct SaveTaskScreen: View {
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
                     
-                    imagesSection
+                    audioSection
                     
-                    drawingSection
+                    GeometryReader { proxy in
+                        let minY = proxy.frame(in: .global).minY - 48
+                        
+                        attachmentsOptions
+                            .onChange(of: minY) { _, newValue in
+                                withAnimation(.smooth) {
+                                    viewModel.showAttachmentsAtTop = newValue < 0
+                                }
+                            }
+                    }
+                    .frame(height: 48)
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
                     
-                    documentsSection
+                    
+                    if viewModel.images.isEmpty == false {
+                        imagesSection
+                    }
+                    
+                    if viewModel.drawingData != nil {
+                        drawingSection
+                    }
+                    
+                    if viewModel.documents.isEmpty == false {
+                        documentsSection
+                    }
                     
                     VStack(alignment: .leading) {
                         HStack(alignment: .bottom) {
@@ -290,7 +314,35 @@ struct SaveTaskScreen: View {
             viewModel.handleImportedDocuments(result)
         }
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
+            if viewModel.showAttachmentsAtTop {
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    MultiImagePickerToolbarItem(images: viewModel.images) { viewModel.images = $0 }
+                        .tint(viewModel.images.isEmpty == false ? Color.accentColor : nil)
+                        .animation(.smooth, value: viewModel.images)
+                    
+                    Button {
+                        viewModel.showDrawingCanvas = true
+                    } label: {
+                        Label("Show canvas", systemImage: "lasso")
+                            .labelStyle(.iconOnly)
+                    }
+                    .tint(viewModel.drawingData != nil ? Color.accentColor : nil)
+                    .animation(.smooth, value: viewModel.drawingData)
+                    
+                    Button {
+                        viewModel.showDocumentPicker = true
+                    } label: {
+                        Label("Attach documents", systemImage: "document")
+                            .labelStyle(.iconOnly)
+                    }
+                    .tint(viewModel.documents.isEmpty == false ? Color.accentColor : nil)
+                    .animation(.smooth, value: viewModel.documents)
+                }
+            }
+            
+            ToolbarSpacer(.fixed, placement: .topBarTrailing)
+            
+            ToolbarItem(placement: .topBarTrailing) {
                 Button {
                     viewModel.showTagsSheet = true
                 } label: {
@@ -313,6 +365,11 @@ struct SaveTaskScreen: View {
         }
         .navigationTitle(viewModel.isEditing ? "Update Task" : "Create Task")
         .disabled(viewModel.isSaving)
+        .onDisappear {
+            if audioRecorder.isRecording {
+                audioRecorder.cancel()
+            }
+        }
     }
     
     // MARK: Notes formatting toolbar
@@ -385,6 +442,50 @@ struct SaveTaskScreen: View {
         .controlSize(.small)
     }
     
+    // MARK: Attachments options
+    
+    private var attachmentsOptions: some View {
+        HStack {
+            MultiImagePickerCircularButton(images: viewModel.images) { viewModel.images = $0 }
+                .tint(viewModel.images.isEmpty == false ? Color.accentColor : nil)
+                .animation(.smooth, value: viewModel.images)
+            
+            Divider()
+                .frame(height: 24)
+                .background(Color.primary)
+            
+            Button {
+                viewModel.showDrawingCanvas = true
+            } label: {
+                Label("Show canvas", systemImage: "lasso")
+                    .labelStyle(.iconOnly)
+            }
+            .tint(viewModel.drawingData != nil ? Color.accentColor : nil)
+            .buttonBorderShape(.circle)
+            .controlSize(.large)
+            .buttonStyle(.glass)
+            .animation(.smooth, value: viewModel.drawingData)
+            
+            Divider()
+                .frame(height: 24)
+                .background(Color.primary)
+            
+            Button {
+                viewModel.showDocumentPicker = true
+            } label: {
+                Label("Attach documents", systemImage: "document")
+                    .labelStyle(.iconOnly)
+            }
+            .tint(viewModel.documents.isEmpty == false ? Color.accentColor : nil)
+            .buttonBorderShape(.circle)
+            .controlSize(.large)
+            .buttonStyle(.glass)
+            .animation(.smooth, value: viewModel.documents)
+            
+            Spacer()
+        }
+    }
+    
     // MARK: Images section
     
     private var imagesSection: some View {
@@ -398,8 +499,6 @@ struct SaveTaskScreen: View {
                         .foregroundStyle(.secondary)
                 }
             } else {
-                MultiImagePicker(images: viewModel.images) { viewModel.images = $0 }
-                
                 imageGrid
             }
         }
@@ -446,22 +545,12 @@ struct SaveTaskScreen: View {
             Text("Drawing")
                 .font(.title2)
             
-            Button {
-                viewModel.showDrawingCanvas = true
-            } label: {
-                Text(viewModel.drawingData == nil ? "Open Canvas" : "Edit Drawing")
-                    .frame(maxWidth: .infinity)
-                    .contentShape(.rect)
-            }
-            .buttonStyle(.glass)
-            
             if let data = viewModel.drawingData, let drawing = try? PKDrawing(data: data) {
                 ZStack(alignment: .topTrailing) {
                     Image(uiImage: drawing.image(from: drawing.bounds, scale: 2.0))
                         .resizable()
                         .scaledToFit()
-                        .frame(maxHeight: 200)
-                        .frame(maxWidth: .infinity)
+                        .frame(maxWidth: .infinity, maxHeight: 400)
                         .padding()
                         .background(Color(.systemGray6), in: .rect(cornerRadius: 12))
                     
@@ -484,6 +573,62 @@ struct SaveTaskScreen: View {
         .listRowBackground(Color.clear)
     }
     
+    // MARK: Audio section
+    
+    private var audioSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Audio Note")
+                .font(.title2)
+            
+            if let data = viewModel.audioRecording {
+                AudioPlayerView(
+                    data: data,
+                    duration: viewModel.audioDuration,
+                    onDeleteAudio: viewModel.clearAudioRecording
+                )
+            } else if audioRecorder.isRecording {
+                HStack(spacing: 12) {
+                    Image(systemName: "circle.fill")
+                        .foregroundStyle(.red)
+                        .symbolEffect(.pulse)
+                    
+                    Text(recordingTime(audioRecorder.currentDuration))
+                        .font(.callout.monospacedDigit())
+                    
+                    Spacer()
+                    
+                    Button("Stop", systemImage: "stop.fill") {
+                        if let result = audioRecorder.stop() {
+                            viewModel.setAudioRecording(result.data, duration: result.duration)
+                        }
+                    }
+                    .foregroundStyle(.red)
+                    .buttonStyle(.glass)
+                    .tint(.red)
+                }
+                .padding()
+                .background(Color(.systemGray6), in: .rect(cornerRadius: 12))
+            } else {
+                Button {
+                    Task { await audioRecorder.start() }
+                } label: {
+                    Label("Record Audio Note", systemImage: "mic.fill")
+                        .frame(maxWidth: .infinity)
+                        .contentShape(.rect)
+                        .labelStyle(.iconOnly)
+                }
+                .buttonStyle(.glass)
+            }
+        }
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear)
+    }
+    
+    private func recordingTime(_ seconds: Double) -> String {
+        let total = Int(seconds.rounded())
+        return String(format: "%d:%02d", total / 60, total % 60)
+    }
+    
     // MARK: Documents section
     
     private var documentsSection: some View {
@@ -497,15 +642,6 @@ struct SaveTaskScreen: View {
                         .foregroundStyle(.secondary)
                 }
             } else {
-                Button {
-                    viewModel.showDocumentPicker = true
-                } label: {
-                    Text("Select Documents")
-                        .frame(maxWidth: .infinity)
-                        .contentShape(.rect)
-                }
-                .buttonStyle(.glass)
-                
                 ForEach(Array(viewModel.documentNames.enumerated()), id: \.offset) { index, name in
                     HStack(spacing: 12) {
                         Image(systemName: "doc.text.fill")

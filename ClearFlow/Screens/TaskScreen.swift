@@ -193,6 +193,21 @@ struct TaskScreen: View {
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
                 
+                if task.hasAudioRecording, let data = task.audioRecording {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Audio Note")
+                            .font(.title2)
+                        
+                        AudioPlayerView(
+                            data: data,
+                            duration: task.audioDuration,
+                            onDeleteAudio: nil
+                        )
+                    }
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+                }
+                
                 if task.images.isEmpty == false {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Images")
@@ -224,7 +239,7 @@ struct TaskScreen: View {
                         Image(uiImage: drawing.image(from: drawing.bounds, scale: 2.0))
                             .resizable()
                             .scaledToFit()
-                            .frame(maxWidth: .infinity)
+                            .frame(maxWidth: .infinity, maxHeight: 400)
                             .padding()
                             .background(Color(.systemGray6), in: .rect(cornerRadius: 12))
                     }

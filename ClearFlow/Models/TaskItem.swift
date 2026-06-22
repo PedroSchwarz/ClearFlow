@@ -16,6 +16,8 @@ final class TaskItem: Identifiable {
     var documentNames: [String] = []
     @Attribute(.externalStorage) var drawingData: Data? = nil
     @Attribute(.externalStorage) var notesAttributedData: Data? = nil
+    @Attribute(.externalStorage) var audioRecording: Data? = nil
+    var audioDuration: Double = 0
     var colorRed: Double = 0
     var colorGreen: Double = 0
     var colorBlue: Double = 0
@@ -54,6 +56,8 @@ final class TaskItem: Identifiable {
     var notNullTags: [Tag] { tags ?? [] }
     
     var hasDrawing: Bool { drawingData != nil }
+    
+    var hasAudioRecording: Bool { audioRecording != nil }
     
     var attributedNotes: AttributedString {
         get {
@@ -94,7 +98,9 @@ final class TaskItem: Identifiable {
             colorAlpha = Double(resolved.opacity)
             #endif
         }
-    } 
+    }
+    
+    var hasAttachments: Bool { !images.isEmpty || !documents.isEmpty || drawingData != nil }
     
     init(
         title: String,

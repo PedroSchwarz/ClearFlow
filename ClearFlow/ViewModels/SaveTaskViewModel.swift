@@ -27,11 +27,14 @@ final class SaveTaskViewModel {
     var editingChecklistItem: Checklist? = nil
     var checklistTitle: String = ""
     var drawingData: Data? = nil
+    var audioRecording: Data? = nil
+    var audioDuration: Double = 0
     var showDrawingCanvas: Bool = false
     var showDocumentPicker: Bool = false
     var showTagsSheet: Bool = false
     private(set) var isSaving: Bool = false
     var isGeneratingChecklist: Bool = false
+    var showAttachmentsAtTop: Bool = false
     
     let task: TaskItem?
     
@@ -56,6 +59,8 @@ final class SaveTaskViewModel {
             documentNames = item.documentNames
             color = item.color
             drawingData = item.drawingData
+            audioRecording = item.audioRecording
+            audioDuration = item.audioDuration
             checklist = item.notNullChecklist.sorted(by: { $0.order < $1.order })
         }
     }
@@ -147,6 +152,22 @@ final class SaveTaskViewModel {
     func clearDrawing() {
         withAnimation {
             drawingData = nil
+        }
+    }
+    
+    // MARK: Audio Actions
+    
+    func setAudioRecording(_ data: Data, duration: Double) {
+        withAnimation {
+            audioRecording = data
+            audioDuration = duration
+        }
+    }
+    
+    func clearAudioRecording() {
+        withAnimation {
+            audioRecording = nil
+            audioDuration = 0
         }
     }
     
@@ -274,6 +295,8 @@ final class SaveTaskViewModel {
         )
         taskItem.attributedNotes = notes
         taskItem.drawingData = drawingData
+        taskItem.audioRecording = audioRecording
+        taskItem.audioDuration = audioDuration
         taskItem.addToCalendar = addToCalendar
         taskItem.eventDuration = eventDuration
         
@@ -324,6 +347,8 @@ final class SaveTaskViewModel {
         task.documents = documents
         task.documentNames = documentNames
         task.drawingData = drawingData
+        task.audioRecording = audioRecording
+        task.audioDuration = audioDuration
         task.color = color
         task.tags = tags
         
