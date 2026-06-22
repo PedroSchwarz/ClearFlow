@@ -36,7 +36,14 @@ struct DrawingCanvasView: UIViewRepresentable {
     
     func updateUIView(_ uiView: PKCanvasView, context: Context) {
         // Handle external clear
-        if drawingData == nil && !uiView.drawing.strokes.isEmpty {
+        if let data = drawingData,
+           let drawing = try? PKDrawing(data: data) {
+            
+            // Avoid infinite update cycles
+            if uiView.drawing.dataRepresentation() != data {
+                uiView.drawing = drawing
+            }
+        } else if !uiView.drawing.strokes.isEmpty {
             uiView.drawing = PKDrawing()
         }
     }

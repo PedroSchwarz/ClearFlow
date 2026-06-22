@@ -30,17 +30,20 @@ struct TagsSheet: View {
         }) != nil
     }
     
+    let title: String
     let canAddNewTag: Bool
     let initialTags: [Tag]
     let onSelected: (([Tag]) -> Void)?
     let onDeleteExistingTag: ((Int) -> Void)?
 
     init(
+        title: String? = nil,
         canAddNewTag: Bool,
         initialTags: [Tag],
         onSelected: (([Tag]) -> Void)? = nil,
         onDeleteExistingTag: ((Int) -> Void)? = nil
     ) {
+        self.title = title ?? String(localized: "tags.selection", defaultValue: "Tags Selection")
         self.canAddNewTag = canAddNewTag
         self.initialTags = initialTags
         self.onSelected = onSelected
@@ -190,7 +193,7 @@ struct TagsSheet: View {
                     }
                 }
             }
-            .navigationTitle("Tags Selection")
+            .navigationTitle(title)
         }
     }
     

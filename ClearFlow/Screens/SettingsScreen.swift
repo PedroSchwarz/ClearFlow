@@ -200,6 +200,7 @@ struct SettingsScreen: View {
         }
         .sheet(isPresented: $showTagsSheet) {
             TagsSheet(
+                title: String(localized: "manage.tags", defaultValue: "Manage Tags"),
                 canAddNewTag: true,
                 initialTags: [],
                 onDeleteExistingTag: { _ in }
