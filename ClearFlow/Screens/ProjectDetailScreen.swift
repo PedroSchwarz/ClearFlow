@@ -96,20 +96,21 @@ struct ProjectDetailScreen: View {
             VStack(alignment: .leading, spacing: 8) {
                 if project.totalTasksCount == 0 {
                     Text("No tasks yet")
-                        .font(.headline)
+                        .font(.title3)
                         .foregroundStyle(.secondary)
                 } else if project.completedTasksCount == project.totalTasksCount {
                     Text("All tasks completed")
-                        .font(.headline)
+                        .font(.title3)
                         .foregroundStyle(.secondary)
                 } else {
                     Text("**\(project.completedTasksCount)** of \(project.totalTasksCount) completed")
-                        .font(.headline)
+                        .font(.title3)
                         .foregroundStyle(.secondary)
                 }
                 
                 ProgressView(value: project.progress)
                     .tint(project.color)
+                    .scaleEffect(y: 2, anchor: .center)
             }
         }
     }
@@ -128,7 +129,7 @@ struct ProjectDetailScreen: View {
             }
 
             if task.hasChecklistItems {
-                HStack(alignment: .bottom, spacing: 6) {
+                HStack(alignment: .bottom, spacing: 8) {
                     if task.hasAttachments {
                         Image(systemName: "paperclip")
                             .resizable()

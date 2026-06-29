@@ -21,7 +21,11 @@ struct AdaptiveHomeScreen: View {
             }
             
             Tab("Projects", systemImage: "rectangle.3.group.fill") {
-                ProjectsScreen()
+                if horizontalSizeClass == .regular {
+                    SplitProjectsScreen()
+                } else {
+                    ProjectsScreen()
+                }
             }
         }
     }

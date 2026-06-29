@@ -33,6 +33,8 @@ struct ProjectCardButton: View {
                         .foregroundStyle(.secondary)
                 }
                 
+                Spacer(minLength: 16)
+                
                 Text(project.name)
                     .font(.title3.bold())
                     .lineLimit(2)
@@ -42,15 +44,15 @@ struct ProjectCardButton: View {
                 ProgressView(value: project.progress)
                     .tint(project.color)
             }
-            .padding()
+            .padding(8)
             .frame(minHeight: 140, alignment: .topLeading)
-            .background(Color(.systemGray6), in: .rect(cornerRadius: 16))
-            .overlay(
-                RoundedRectangle(cornerRadius: 16)
-                    .stroke(project.color.opacity(0.3), lineWidth: 1)
-            )
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonBorderShape(.roundedRectangle(radius: 8))
+        .buttonStyle(.glass)
+        .overlay(
+            RoundedRectangle(cornerRadius: 8)
+                .stroke(project.color.opacity(0.3), lineWidth: 1)
+        )
     }
 }
