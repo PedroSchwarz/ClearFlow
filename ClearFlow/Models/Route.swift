@@ -11,4 +11,7 @@ enum Route: Hashable {
     case saveTask(task: TaskItem?)
     case task(task: TaskItem)
     case settings
+    case project(Project)
+    case saveProject(Project?)
+    case saveTaskInProject(Project)
 }

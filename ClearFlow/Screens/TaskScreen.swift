@@ -78,6 +78,18 @@ struct TaskScreen: View {
         .safeAreaInset(edge: .top) {
             topInset(isPremium: isPremium)
         }
+        .sheet(isPresented: $viewModel.showProjectPicker) {
+            ProjectPickerSheet { project in
+                viewModel.moveToProject(project, context: modelContext)
+            }
+        }
+        .sheet(isPresented: $viewModel.showMoveToCalendarSheet) {
+            MoveToCalendarSheet(
+                date: $viewModel.moveToCalendarDate,
+                onCancel: { viewModel.showMoveToCalendarSheet = false },
+                onConfirm: { viewModel.moveToCalendar(context: modelContext) }
+            )
+        }
     }
 
     @ViewBuilder
@@ -106,70 +118,72 @@ struct TaskScreen: View {
                     .listRowBackground(Color.clear)
                 }
                 
-                HStack(spacing: 16) {
-                    Button {
-                        viewModel.toggleTaskCompleted(context: modelContext)
-                    } label: {
-                        Label {
-                            Text(task.completed ? "Mark as Incomplete" : "Mark as Complete")
-                        } icon: {
-                            Image(systemName: task.completed ? "xmark.circle" : "checkmark.circle")
-                                .foregroundStyle(task.completed ? .orange : .green)
+                if task.project == nil {
+                    HStack(spacing: 16) {
+                        Button {
+                            viewModel.toggleTaskCompleted(context: modelContext)
+                        } label: {
+                            Label {
+                                Text(task.completed ? "Mark as Incomplete" : "Mark as Complete")
+                            } icon: {
+                                Image(systemName: task.completed ? "xmark.circle" : "checkmark.circle")
+                                    .foregroundStyle(task.completed ? .orange : .green)
+                            }
+                            .contentTransition(.symbolEffect(.replace))
                         }
-                        .contentTransition(.symbolEffect(.replace))
-                    }
-                    .buttonStyle(.glass)
-                    .onAppear { viewModel.setShowTopToggle(false) }
-                    .onDisappear { viewModel.setShowTopToggle(true) }
-                    
-                    Spacer()
-                    
-                    if task.notify {
-                        Image(systemName: "bell.fill")
-                            .foregroundStyle(Color.accentColor)
-                    }
-                    
-                    Image(systemName: "circle.fill")
-                        .foregroundStyle(task.color)
-                        .shadow(radius: 2)
-                }
-                .listRowSeparator(.hidden)
-                .listRowBackground(Color.clear)
-                
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(alignment: .top) {
-                        Text(task.isOverdue ? "Is Overdue" : task.completed ? "Completed" : "In Progress")
-                            .font(.headline)
-                            .foregroundStyle(task.isOverdue ? .red : task.completed ? .green : .accentColor)
+                        .buttonStyle(.glass)
+                        .onAppear { viewModel.setShowTopToggle(false) }
+                        .onDisappear { viewModel.setShowTopToggle(true) }
                         
                         Spacer()
                         
-                        Text("Due time:")
-                            .font(.callout)
-                        
-                        Text(task.dueDate, format: .dateTime.hour().minute())
-                            .font(.callout)
-                            .bold()
-                            .foregroundStyle(task.isOverdue ? .red : .primary)
-                    }
-                        
-                    if task.completed, let completedAt = task.completedAt {
-                        HStack(spacing: 4) {
-                            Text("Completed at")
-                            
-                            if isPremium {
-                                Text(completedAt, format: .dateTime.day().month().hour().minute())
-                                    .bold()
-                            } else {
-                                Text(completedAt, format: .dateTime.hour().minute())
-                                    .bold()
-                            }
+                        if task.notify {
+                            Image(systemName: "bell.fill")
+                                .foregroundStyle(Color.accentColor)
                         }
-                        .font(.callout)
+                        
+                        Image(systemName: "circle.fill")
+                            .foregroundStyle(task.color)
+                            .shadow(radius: 2)
                     }
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+                    
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(alignment: .top) {
+                            Text(task.isOverdue ? "Is Overdue" : task.completed ? "Completed" : "In Progress")
+                                .font(.headline)
+                                .foregroundStyle(task.isOverdue ? .red : task.completed ? .green : .accentColor)
+                            
+                            Spacer()
+                            
+                            Text("Due time:")
+                                .font(.callout)
+                            
+                            Text(task.dueDate, format: .dateTime.hour().minute())
+                                .font(.callout)
+                                .bold()
+                                .foregroundStyle(task.isOverdue ? .red : .primary)
+                        }
+                        
+                        if task.completed, let completedAt = task.completedAt {
+                            HStack(spacing: 4) {
+                                Text("Completed at")
+                                
+                                if isPremium {
+                                    Text(completedAt, format: .dateTime.day().month().hour().minute())
+                                        .bold()
+                                } else {
+                                    Text(completedAt, format: .dateTime.hour().minute())
+                                        .bold()
+                                }
+                            }
+                            .font(.callout)
+                        }
+                    }
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
                 }
-                .listRowSeparator(.hidden)
-                .listRowBackground(Color.clear)
                 
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Notes")
@@ -189,55 +203,57 @@ struct TaskScreen: View {
                     .padding()
                     .background(Color(.systemGray6), in: .rect(cornerRadius: 8))
                     
-                    VStack(alignment: .leading, spacing: 12) {
-                        HStack {
-                            Toggle(isOn: $viewModel.duplicate) {
-                                Label {
-                                    Text("Duplicate Task")
-                                } icon: {
-                                    Image(systemName: viewModel.duplicate ? "document.on.document.fill" : "document.on.document")
-                                        .resizable()
-                                        .scaledToFit()
-                                        .frame(width: 16, height: 16)
-                                        .contentTransition(.symbolEffect(.replace))
+                    if task.project == nil {
+                        VStack(alignment: .leading, spacing: 12) {
+                            HStack {
+                                Toggle(isOn: $viewModel.duplicate) {
+                                    Label {
+                                        Text("Duplicate Task")
+                                    } icon: {
+                                        Image(systemName: viewModel.duplicate ? "document.on.document.fill" : "document.on.document")
+                                            .resizable()
+                                            .scaledToFit()
+                                            .frame(width: 16, height: 16)
+                                            .contentTransition(.symbolEffect(.replace))
+                                    }
+                                    .foregroundStyle(Color.accentColor)
                                 }
-                                .foregroundStyle(Color.accentColor)
+                                .toggleStyle(.button)
+                                .disabled(isPremium == false)
+                                .opacity(isPremium == false ? 0.5 : 1)
+                                .animation(.none, value: viewModel.duplicate)
+                                
+                                Spacer(minLength: 32)
+                                
+                                if viewModel.showDuplicationConfirmation {
+                                    Image(systemName: "checkmark.circle")
+                                        .foregroundStyle(.green)
+                                        .transition(.opacity)
+                                }
                             }
-                            .toggleStyle(.button)
-                            .disabled(isPremium == false)
-                            .opacity(isPremium == false ? 0.5 : 1)
-                            .animation(.none, value: viewModel.duplicate)
                             
-                            Spacer(minLength: 32)
-                            
-                            if viewModel.showDuplicationConfirmation {
-                                Image(systemName: "checkmark.circle")
-                                    .foregroundStyle(.green)
-                                    .transition(.opacity)
-                            }
-                        }
-                        
-                        if viewModel.duplicate {
-                            DatePicker("For date", selection: $viewModel.duplicateDate)
-                                .font(.body)
-                                .datePickerStyle(.compact)
+                            if viewModel.duplicate {
+                                DatePicker("For date", selection: $viewModel.duplicateDate)
+                                    .font(.body)
+                                    .datePickerStyle(.compact)
+                                    .transition(.blurReplace)
+                                
+                                Button {
+                                    viewModel.duplicateTask(context: modelContext)
+                                } label: {
+                                    Text("Duplicate")
+                                        .frame(maxWidth: .infinity)
+                                        .contentShape(.rect)
+                                }
+                                .buttonStyle(.glass)
+                                .tint(.green)
+                                .disabled(viewModel.canDuplicate == false)
                                 .transition(.blurReplace)
-                            
-                            Button {
-                                viewModel.duplicateTask(context: modelContext)
-                            } label: {
-                                Text("Duplicate")
-                                    .frame(maxWidth: .infinity)
-                                    .contentShape(.rect)
                             }
-                            .buttonStyle(.glass)
-                            .tint(.green)
-                            .disabled(viewModel.canDuplicate == false)
-                            .transition(.blurReplace)
                         }
+                        .animation(.smooth, value: viewModel.duplicate)
+                        .disabled(viewModel.isDuplicating)
                     }
-                    .animation(.smooth, value: viewModel.duplicate)
-                    .disabled(viewModel.isDuplicating)
                 }
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
@@ -411,7 +427,7 @@ struct TaskScreen: View {
 
                 Spacer()
 
-                if viewModel.showTopToggle {
+                if task.project == nil && viewModel.showTopToggle {
                     Button {
                         viewModel.toggleTaskCompleted(context: modelContext)
                     } label: {
@@ -440,20 +456,34 @@ struct TaskScreen: View {
                 }
             }
         }
+          
+        ToolbarTitleMenu {
+            if task.project == nil {
+                Button("Move to Project", systemImage: "rectangle.3.group.dashed") {
+                    viewModel.showProjectPicker = true
+                }
+            } else {
+                Button("Move to Calendar", systemImage: "calendar.badge.plus") {
+                    viewModel.prepareMoveToCalendar()
+                }
+            }
+            
+            if let urls = shareURLs {
+                shareMenu(urls: urls)
+            }
+        }
 
         ToolbarItem {
             Button("Edit Task", systemImage: "pencil", action: onEdit)
         }
 
-        if let urls = shareURLs {
-            ToolbarItem {
-                shareMenu(urls: urls)
-            }
-        }
-
-        if isPremium {
+        if task.project == nil {
             ToolbarItem(placement: .principal) {
                 Text(task.dueDate, format: .dateTime.day().month().year())
+            }
+        } else {
+            ToolbarItem(placement: .principal) {
+                Text("Options")
             }
         }
     }
@@ -491,3 +521,84 @@ struct TaskScreen: View {
 #Preview {
     TaskScreen(task: .init(title: "Task 2", notes: "", dueDate: .now, notify: false, images: [], color: Color.app, checklist: [])) { }
 }
+// MARK: - Project Picker Sheet
+
+private struct ProjectPickerSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Query(sort: \Project.createdAt, order: .reverse) private var projects: [Project]
+
+    let onSelect: (Project) -> Void
+    
+    private var columns: [GridItem] {
+        let minWidth: CGFloat = horizontalSizeClass == .regular ? 200 : 160
+        return [GridItem(.adaptive(minimum: minWidth), spacing: 16)]
+    }
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if projects.isEmpty {
+                    ContentUnavailableView {
+                        Label("No projects yet", systemImage: "folder")
+                    } description: {
+                        Text("Create a project from the Projects tab first.")
+                            .multilineTextAlignment(.center)
+                    }
+                } else {
+                    List {
+                        LazyVGrid(columns: columns, spacing: 16) {
+                            ForEach(projects) { project in
+                                ProjectCardButton(project: project) {
+                                    onSelect(project)
+                                    dismiss()
+                                }
+                            }
+                            .listRowSeparator(.hidden)
+                        }
+                        .listRowSeparator(.hidden)
+                    }
+                    .listStyle(.plain)
+                }
+            }
+            .navigationTitle("Move to Project")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+}
+
+// MARK: - Move to Calendar Sheet
+
+private struct MoveToCalendarSheet: View {
+    @Binding var date: Date
+    let onCancel: () -> Void
+    let onConfirm: () -> Void
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                DatePicker("Due Date", selection: $date)
+                    .datePickerStyle(.graphical)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(.all, .zero)
+            }
+            .scrollContentBackground(.hidden)
+            .navigationTitle("Move to Calendar")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel", action: onCancel)
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Move", action: onConfirm)
+                }
+            }
+        }
+        .presentationDetents([.large])
+    }
+}
+

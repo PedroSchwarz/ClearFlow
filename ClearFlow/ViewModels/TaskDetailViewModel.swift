@@ -22,6 +22,9 @@ final class TaskDetailViewModel {
     var showImageCarousel: Bool = false
     var selectedImageIndex: Int = 0
     var previewDocumentURL: URL? = nil
+    var showProjectPicker: Bool = false
+    var showMoveToCalendarSheet: Bool = false
+    var moveToCalendarDate: Date = .now
     
     private let notificationService: NotificationService
     private let calendarService: CalendarService
@@ -219,5 +222,57 @@ final class TaskDetailViewModel {
         } catch {
             print("Error while deleting checklist item: \(error)")
         }
+    }
+    
+    // MARK: Project Linking
+    
+    func moveToProject(_ project: Project, context: ModelContext) {
+        notificationService.cancelTaskReminder(for: task)
+        
+        if task.addToCalendar, task.eventIdentifier != nil {
+            Task {
+                try? await calendarService.deleteEvent(for: task)
+            }
+        }
+        
+        withAnimation {
+            task.notify = false
+            task.addToCalendar = false
+            task.eventIdentifier = nil
+            task.eventDuration = 1
+            task.project = project
+            task.order = (project.notNullTasks.map(\.order).max() ?? 0) + 1
+        }
+        
+        do {
+            try context.save()
+            WidgetCenter.shared.reloadAllTimelines()
+        } catch {
+            print("Error while moving task to project: \(error)")
+        }
+        
+        showProjectPicker = false
+    }
+    
+    func moveToCalendar(context: ModelContext) {
+        withAnimation {
+            task.project = nil
+            task.order = 0
+            task.dueDate = moveToCalendarDate
+        }
+        
+        do {
+            try context.save()
+            WidgetCenter.shared.reloadAllTimelines()
+        } catch {
+            print("Error while moving task to calendar: \(error)")
+        }
+        
+        showMoveToCalendarSheet = false
+    }
+    
+    func prepareMoveToCalendar() {
+        moveToCalendarDate = .now
+        showMoveToCalendarSheet = true
     }
 }

@@ -30,6 +30,8 @@ final class TaskItem: Identifiable {
     var completedAt: Date? = nil
     var createdAt: Date = Date()
     var eventIdentifier: String? = nil
+    var order: Int = 0
+    var project: Project? = nil
     
     @Relationship(deleteRule: .cascade, inverse: \Checklist.task)
     var checklistItems: [Checklist]? = []

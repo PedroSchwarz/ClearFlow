@@ -11,10 +11,18 @@ struct AdaptiveHomeScreen: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     
     var body: some View {
-        if horizontalSizeClass == .regular {
-            SplitHomeScreen()
-        } else {
-            HomeScreen()
+        TabView {
+            Tab("Daily Tasks", systemImage: "checklist") {
+                if horizontalSizeClass == .regular {
+                    SplitHomeScreen()
+                } else {
+                    HomeScreen()
+                }
+            }
+            
+            Tab("Projects", systemImage: "rectangle.3.group.fill") {
+                ProjectsScreen()
+            }
         }
     }
 }

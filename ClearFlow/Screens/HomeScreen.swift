@@ -14,7 +14,11 @@ struct HomeScreen: View {
     
     @Bindable private var subscriptionService = SubscriptionsService.shared
     
-    @Query(sort: \TaskItem.dueDate, order: .forward) private var tasks: [TaskItem]
+    @Query(
+        filter: #Predicate<TaskItem> { $0.project == nil },
+        sort: \TaskItem.dueDate,
+        order: .forward
+    ) private var tasks: [TaskItem]
     
     @AppStorage("appCycle") private var appCycle: Int = 0
     @AppStorage("showTutorial") private var showTutorial: Bool = true
@@ -81,6 +85,8 @@ struct HomeScreen: View {
                     }
                 case .settings:
                     SettingsScreen()
+                case .project, .saveProject, .saveTaskInProject:
+                    EmptyView()
                 }
             }
         }

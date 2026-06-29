@@ -1,0 +1,181 @@
+import SwiftUI
+import SwiftData
+
+struct ProjectDetailScreen: View {
+    @Environment(\.modelContext) private var modelContext
+
+    @Bindable var project: Project
+
+    @State private var viewModel = ProjectDetailViewModel()
+
+    let onRouteSelected: (Route) -> Void
+
+    private var filteredTasks: [TaskItem] {
+        viewModel.filteredTasks(from: project)
+    }
+
+    var body: some View {
+        ScreenBackground {
+            ScrollViewReader { proxy in
+                List {
+                    progressHeader
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
+                    
+                    if project.notNullTasks.isEmpty == false {
+                        ForEach(filteredTasks) { task in
+                            Button {
+                                onRouteSelected(.task(task: task))
+                            } label: {
+                                taskRow(task: task)
+                            }
+                            .buttonStyle(.plain)
+                            .id(task.id)
+                            .listRowBackground(Color.clear)
+                        }
+                        .onMove { viewModel.reorderTasks(from: $0, to: $1, project: project, context: modelContext) }
+                        .onDelete(perform: deleteTasks(at:))
+                    }
+                }
+                .listStyle(.plain)
+                .scrollIndicators(.hidden)
+                .overlay {
+                    if project.notNullTasks.isEmpty {
+                        ContentUnavailableView {
+                            Label("No tasks yet", systemImage: "checklist")
+                        } description: {
+                            Text("Add a task to start tracking progress for this project.")
+                                .multilineTextAlignment(.center)
+                        }
+                    } else if filteredTasks.isEmpty {
+                        ContentUnavailableView {
+                            Label("No tasks found", systemImage: "magnifyingglass")
+                        } description: {
+                            Text("Try clearing your search.")
+                                .multilineTextAlignment(.center)
+                        }
+                    }
+                }
+                .task {
+                    guard let target = project.firstIncompleteTask else { return }
+                    try? await Task.sleep(for: .milliseconds(300))
+                    withAnimation(.smooth) {
+                        proxy.scrollTo(target.id, anchor: .top)
+                    }
+                }
+            }
+        }
+        .searchable(text: $viewModel.search, prompt: "Search task by name...")
+        .searchToolbarBehavior(.minimize)
+        .toolbar {
+            ToolbarItem {
+                Button("Edit Project", systemImage: "pencil") {
+                    onRouteSelected(.saveProject(project))
+                }
+            }
+            ToolbarItem {
+                Button("Add Task", systemImage: "plus") {
+                    onRouteSelected(.saveTaskInProject(project))
+                }
+            }
+        }
+        .navigationTitle(project.name)
+    }
+
+    private var progressHeader: some View {
+        HStack(spacing: 16) {
+            Image(systemName: project.icon)
+                .font(.title)
+                .foregroundStyle(project.color)
+                .frame(width: 48, height: 48)
+                .background(
+                    Circle()
+                        .fill(project.color.opacity(0.15))
+                )
+            
+            VStack(alignment: .leading, spacing: 8) {
+                if project.totalTasksCount == 0 {
+                    Text("No tasks yet")
+                        .font(.headline)
+                        .foregroundStyle(.secondary)
+                } else if project.completedTasksCount == project.totalTasksCount {
+                    Text("All tasks completed")
+                        .font(.headline)
+                        .foregroundStyle(.secondary)
+                } else {
+                    Text("**\(project.completedTasksCount)** of \(project.totalTasksCount) completed")
+                        .font(.headline)
+                        .foregroundStyle(.secondary)
+                }
+                
+                ProgressView(value: project.progress)
+                    .tint(project.color)
+            }
+        }
+    }
+
+    private func taskRow(task: TaskItem) -> some View {
+        VStack(alignment: .leading) {
+            Text(task.title)
+                .font(.headline)
+                .strikethrough(task.completed)
+
+            if task.notes.isEmpty == false {
+                Text(task.attributedNotes)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+            }
+
+            if task.hasChecklistItems {
+                HStack(alignment: .bottom, spacing: 6) {
+                    if task.hasAttachments {
+                        Image(systemName: "paperclip")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 16)
+                    }
+                    
+                    if task.hasAudioRecording {
+                        Image(systemName: "microphone.fill")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 12)
+                    }
+                    
+                    Image(systemName: "circle.fill")
+                        .foregroundStyle(task.color)
+                        .shadow(radius: 2)
+                    
+                    Spacer(minLength: 32)
+                    
+                    ProgressView(value: task.completedChecklistItems, total: task.totalChecklistItems)
+                        .tint(.green)
+                        .frame(width: 64)
+                }
+                .padding(.top, 4)
+            }
+        }
+        .padding(.vertical, 8)
+        .swipeActions(edge: .leading) {
+            Button(task.completed ? "Mark Incomplete" : "Mark Complete",
+                   systemImage: task.completed ? "xmark" : "checkmark") {
+                viewModel.toggleCompleteTask(task: task, context: modelContext)
+            }
+            .tint(task.completed ? .orange : .green)
+
+            Button("Edit", systemImage: "pencil") {
+                onRouteSelected(.saveTask(task: task))
+            }
+            .tint(.blue)
+        }
+        .contentShape(.rect)
+    }
+
+    private func deleteTasks(at offsets: IndexSet) {
+        for index in offsets {
+            let task = filteredTasks[index]
+            viewModel.deleteTask(task: task, context: modelContext)
+        }
+    }
+}

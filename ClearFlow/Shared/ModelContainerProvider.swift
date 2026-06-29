@@ -9,7 +9,7 @@ import SwiftData
 
 enum ModelContainerProvider {
     nonisolated static func makeContainer() -> ModelContainer {
-        let schema = Schema([TaskItem.self, Checklist.self, Tag.self])
+        let schema = Schema([TaskItem.self, Checklist.self, Tag.self, Project.self])
         let config = ModelConfiguration(
             schema: schema,
             isStoredInMemoryOnly: false,

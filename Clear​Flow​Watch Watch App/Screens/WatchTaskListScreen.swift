@@ -10,7 +10,11 @@ import SwiftData
 
 struct WatchTaskListScreen: View {
     @Environment(\.modelContext) private var modelContext
-    @Query(sort: \TaskItem.dueDate, order: .forward) private var tasks: [TaskItem]
+    @Query(
+        filter: #Predicate<TaskItem> { $0.project == nil },
+        sort: \TaskItem.dueDate,
+        order: .forward
+    ) private var tasks: [TaskItem]
     
     @State private var viewModel = WatchTaskListViewModel()
     @State private var path = NavigationPath()

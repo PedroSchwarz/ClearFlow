@@ -25,8 +25,8 @@ struct SaveTaskScreen: View {
     @State private var selection = AttributedTextSelection()
     @Environment(\.fontResolutionContext) private var fontResolutionContext
     
-    init(task: TaskItem? = nil) {
-        _viewModel = State(wrappedValue: SaveTaskViewModel(task: task))
+    init(task: TaskItem? = nil, project: Project? = nil) {
+        _viewModel = State(wrappedValue: SaveTaskViewModel(task: task, project: project))
     }
     
     var body: some View {
@@ -67,14 +67,16 @@ struct SaveTaskScreen: View {
                             .padding()
                             .background(Color(.systemGray2), in: .rect(cornerRadius: 12).stroke(style: .init()))
                         
-                        if subscriptionService.isPremium {
-                            DatePicker("Due Date", selection: $viewModel.dueDate)
-                                .font(.body)
-                                .datePickerStyle(.compact)
-                        } else {
-                            DatePicker("Due Time", selection: $viewModel.dueDate, displayedComponents: .hourAndMinute)
-                                .font(.body)
-                                .datePickerStyle(.compact)
+                        if viewModel.isInProjectMode == false {
+                            if subscriptionService.isPremium {
+                                DatePicker("Due Date", selection: $viewModel.dueDate)
+                                    .font(.body)
+                                    .datePickerStyle(.compact)
+                            } else {
+                                DatePicker("Due Time", selection: $viewModel.dueDate, displayedComponents: .hourAndMinute)
+                                    .font(.body)
+                                    .datePickerStyle(.compact)
+                            }
                         }
                     }
                     .listRowSeparator(.hidden)
@@ -94,48 +96,50 @@ struct SaveTaskScreen: View {
                             .padding()
                             .background(Color(.systemGray2), in: .rect(cornerRadius: 12).stroke(style: .init()))
                         
-                        VStack(alignment: .leading) {
-                            Toggle(isOn: $viewModel.notify) {
-                                Label {
-                                    Text("Notify Me")
-                                        .foregroundStyle(.blue)
-                                } icon: {
-                                    Image(systemName: viewModel.notify ? "bell.fill" : "bell")
-                                        .resizable()
-                                        .scaledToFit()
-                                        .frame(width: 16, height: 16)
-                                        .contentTransition(.symbolEffect(.replace))
+                        if viewModel.isInProjectMode == false {
+                            VStack(alignment: .leading) {
+                                Toggle(isOn: $viewModel.notify) {
+                                    Label {
+                                        Text("Notify Me")
+                                            .foregroundStyle(.blue)
+                                    } icon: {
+                                        Image(systemName: viewModel.notify ? "bell.fill" : "bell")
+                                            .resizable()
+                                            .scaledToFit()
+                                            .frame(width: 16, height: 16)
+                                            .contentTransition(.symbolEffect(.replace))
+                                    }
                                 }
-                            }
-                            .toggleStyle(.button)
-                            .tint(.blue)
-                            .disabled(viewModel.canNotify == false)
-                            .opacity(viewModel.canNotify == false ? 0.5 : 1)
-                            
-                            Toggle(isOn: $viewModel.addToCalendar) {
-                                Label {
-                                    Text("Add to Calendar")
-                                } icon: {
-                                    Image(systemName: viewModel.addToCalendar ? "calendar.badge.checkmark" : "calendar")
-                                        .resizable()
-                                        .scaledToFit()
-                                        .frame(width: 16, height: 16)
-                                        .contentTransition(.symbolEffect(.replace))
+                                .toggleStyle(.button)
+                                .tint(.blue)
+                                .disabled(viewModel.canNotify == false)
+                                .opacity(viewModel.canNotify == false ? 0.5 : 1)
+                                
+                                Toggle(isOn: $viewModel.addToCalendar) {
+                                    Label {
+                                        Text("Add to Calendar")
+                                    } icon: {
+                                        Image(systemName: viewModel.addToCalendar ? "calendar.badge.checkmark" : "calendar")
+                                            .resizable()
+                                            .scaledToFit()
+                                            .frame(width: 16, height: 16)
+                                            .contentTransition(.symbolEffect(.replace))
+                                    }
+                                    .foregroundStyle(.red.opacity(0.75))
                                 }
-                                .foregroundStyle(.red.opacity(0.75))
-                            }
-                            .toggleStyle(.button)
-                            .tint(.red.opacity(0.75))
-                            
-                            if viewModel.addToCalendar {
-                                Picker("Duration", selection: $viewModel.eventDuration) {
-                                    Text("30 min").tag(0.5)
-                                    Text("1 hour").tag(1.0)
-                                    Text("2 hours").tag(2.0)
+                                .toggleStyle(.button)
+                                .tint(.red.opacity(0.75))
+                                
+                                if viewModel.addToCalendar {
+                                    Picker("Duration", selection: $viewModel.eventDuration) {
+                                        Text("30 min").tag(0.5)
+                                        Text("1 hour").tag(1.0)
+                                        Text("2 hours").tag(2.0)
+                                    }
+                                    .pickerStyle(.segmented)
+                                    .transition(.blurReplace)
+                                    .padding(.top)
                                 }
-                                .pickerStyle(.segmented)
-                                .transition(.blurReplace)
-                                .padding(.top)
                             }
                         }
                     }

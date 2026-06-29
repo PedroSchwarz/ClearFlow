@@ -50,7 +50,7 @@ struct TaskProgressProvider: TimelineProvider {
         
         let descriptor = FetchDescriptor<TaskItem>(
             predicate: #Predicate<TaskItem> { task in
-                task.dueDate >= startOfDay && task.dueDate < endOfDay
+                task.dueDate >= startOfDay && task.dueDate < endOfDay && task.project == nil
             }
         )
         

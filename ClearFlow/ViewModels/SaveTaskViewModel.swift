@@ -37,12 +37,14 @@ final class SaveTaskViewModel {
     var showAttachmentsAtTop: Bool = false
     
     let task: TaskItem?
+    let project: Project?
     
     private let notificationService: NotificationService
     private let calendarService: CalendarService
     
-    init(task: TaskItem?, notificationService: NotificationService? = nil, calendarService: CalendarService? = nil) {
+    init(task: TaskItem?, project: Project? = nil, notificationService: NotificationService? = nil, calendarService: CalendarService? = nil) {
         self.task = task
+        self.project = task?.project ?? project
         self.notificationService = notificationService ?? NotificationService.shared
         self.calendarService = calendarService ?? CalendarService.shared
         
@@ -64,6 +66,8 @@ final class SaveTaskViewModel {
             checklist = item.notNullChecklist.sorted(by: { $0.order < $1.order })
         }
     }
+    
+    var isInProjectMode: Bool { project != nil }
     
     // MARK: Computed Properties
     
@@ -286,11 +290,14 @@ final class SaveTaskViewModel {
     private func createTask(context: ModelContext, dismiss: DismissAction) {
         isSaving = true
         
+        let effectiveNotify = isInProjectMode ? false : notify
+        let effectiveAddToCalendar = isInProjectMode ? false : addToCalendar
+        
         let taskItem = TaskItem(
             title: title,
             notes: plainNotes,
             dueDate: dueDate,
-            notify: notify,
+            notify: effectiveNotify,
             images: images,
             documents: documents,
             documentNames: documentNames,
@@ -302,8 +309,13 @@ final class SaveTaskViewModel {
         taskItem.drawingData = drawingData
         taskItem.audioRecording = audioRecording
         taskItem.audioDuration = audioDuration
-        taskItem.addToCalendar = addToCalendar
+        taskItem.addToCalendar = effectiveAddToCalendar
         taskItem.eventDuration = eventDuration
+        
+        if let project {
+            taskItem.project = project
+            taskItem.order = (project.notNullTasks.map(\.order).max() ?? 0) + 1
+        }
         
         context.insert(taskItem)
         
@@ -315,12 +327,14 @@ final class SaveTaskViewModel {
         do {
             try context.save()
             
-            Task {
-                await notificationService.scheduleTaskReminder(for: taskItem)
-                if taskItem.addToCalendar {
-                    if let eventId = try? await calendarService.createEvent(for: taskItem) {
-                        taskItem.eventIdentifier = eventId
-                        try? context.save()
+            if isInProjectMode == false {
+                Task {
+                    await notificationService.scheduleTaskReminder(for: taskItem)
+                    if taskItem.addToCalendar {
+                        if let eventId = try? await calendarService.createEvent(for: taskItem) {
+                            taskItem.eventIdentifier = eventId
+                            try? context.save()
+                        }
                     }
                 }
             }
@@ -345,8 +359,8 @@ final class SaveTaskViewModel {
         task.title = title
         task.attributedNotes = notes
         task.dueDate = dueDate
-        task.notify = notify
-        task.addToCalendar = addToCalendar
+        task.notify = isInProjectMode ? false : notify
+        task.addToCalendar = isInProjectMode ? false : addToCalendar
         task.eventDuration = eventDuration
         task.images = images
         task.documents = documents
@@ -390,23 +404,25 @@ final class SaveTaskViewModel {
         do {
             try context.save()
             
-            Task {
-                notificationService.cancelTaskReminder(for: task)
-                await notificationService.scheduleTaskReminder(for: task)
-                if task.addToCalendar {
-                    if task.eventIdentifier != nil {
-                        try? await calendarService.updateEvent(for: task)
-                    } else {
-                        if let eventId = try? await calendarService.createEvent(for: task) {
-                            task.eventIdentifier = eventId
-                            try? context.save()
+            if isInProjectMode == false {
+                Task {
+                    notificationService.cancelTaskReminder(for: task)
+                    await notificationService.scheduleTaskReminder(for: task)
+                    if task.addToCalendar {
+                        if task.eventIdentifier != nil {
+                            try? await calendarService.updateEvent(for: task)
+                        } else {
+                            if let eventId = try? await calendarService.createEvent(for: task) {
+                                task.eventIdentifier = eventId
+                                try? context.save()
+                            }
                         }
+                    } else if task.eventIdentifier != nil {
+                        try? await calendarService.deleteEvent(for: task)
+                        task.eventIdentifier = nil
+                        task.eventDuration = 1
+                        try? context.save()
                     }
-                } else if task.eventIdentifier != nil {
-                    try? await calendarService.deleteEvent(for: task)
-                    task.eventIdentifier = nil
-                    task.eventDuration = 1
-                    try? context.save()
                 }
             }
             
