@@ -18,13 +18,14 @@ struct ProjectCardButton: View {
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
                     Image(systemName: project.icon)
-                        .font(.title2)
+                        .font(.headline)
                         .foregroundStyle(project.color)
                         .frame(width: 40, height: 40)
                         .background(
                             Circle()
                                 .fill(project.color.opacity(0.15))
                         )
+                        .glassEffect(in: .circle)
                     
                     Spacer()
                     

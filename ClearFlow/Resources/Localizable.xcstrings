@@ -6110,6 +6110,12 @@
             "value" : "Tipps"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consejos"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",

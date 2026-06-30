@@ -22,11 +22,6 @@ struct ProjectDetailScreen: View {
         .searchToolbarBehavior(.minimize)
         .toolbar {
             ToolbarItem {
-                Button("Mind Map", systemImage: "point.3.connected.trianglepath.dotted") {
-                    onRouteSelected(.mindMap(project))
-                }
-            }
-            ToolbarItem {
                 Button("Edit Project", systemImage: "pencil") {
                     onRouteSelected(.saveProject(project))
                 }
@@ -112,13 +107,14 @@ struct ProjectDetailScreen: View {
     private var progressHeader: some View {
         HStack(spacing: 16) {
             Image(systemName: project.icon)
-                .font(.title)
+                .font(.title3)
                 .foregroundStyle(project.color)
                 .frame(width: 48, height: 48)
                 .background(
                     Circle()
                         .fill(project.color.opacity(0.15))
                 )
+                .glassEffect(in: .circle)
             
             VStack(alignment: .leading, spacing: 8) {
                 if project.totalTasksCount == 0 {
@@ -139,6 +135,14 @@ struct ProjectDetailScreen: View {
                     .tint(project.color)
                     .scaleEffect(y: 2, anchor: .center)
             }
+            
+            Button("Mind Map", systemImage: "point.3.connected.trianglepath.dotted") {
+                onRouteSelected(.mindMap(project))
+            }
+            .labelStyle(.iconOnly)
+            .buttonBorderShape(.circle)
+            .buttonStyle(.glass)
+            .controlSize(.large)
         }
     }
 
