@@ -142,7 +142,7 @@ struct SplitHomeScreen: View {
                         }
                     }
             }
-        case .project, .saveProject, .saveTaskInProject:
+        case .project, .saveProject, .saveTaskInProject, .mindMap:
             EmptyView()
         }
     }

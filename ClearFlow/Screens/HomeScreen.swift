@@ -87,7 +87,7 @@ struct HomeScreen: View {
                     )
                 case .settings:
                     SettingsScreen()
-                case .project, .saveProject, .saveTaskInProject:
+                case .project, .saveProject, .saveTaskInProject, .mindMap:
                     EmptyView()
                 }
             }

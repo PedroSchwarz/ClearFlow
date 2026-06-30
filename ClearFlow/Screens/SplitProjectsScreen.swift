@@ -132,6 +132,17 @@ struct SplitProjectsScreen: View {
                         }
                     }
             }
+        case .mindMap(let project):
+            NavigationStack {
+                ProjectMindMapScreen(project: project) { selectedRoute = $0 }
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("Close", systemImage: "xmark") {
+                                selectedRoute = nil
+                            }
+                        }
+                    }
+            }
         case .task(let task):
             NavigationStack {
                 TaskScreen(

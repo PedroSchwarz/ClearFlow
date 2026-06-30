@@ -14,4 +14,5 @@ enum Route: Hashable {
     case project(Project)
     case saveProject(Project?)
     case saveTaskInProject(Project)
+    case mindMap(Project)
 }

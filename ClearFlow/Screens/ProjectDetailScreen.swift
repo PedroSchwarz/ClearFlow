@@ -16,7 +16,32 @@ struct ProjectDetailScreen: View {
 
     var body: some View {
         ScreenBackground {
-            ScrollViewReader { proxy in
+            listContent
+        }
+        .searchable(text: $viewModel.search, prompt: "Search task by name...")
+        .searchToolbarBehavior(.minimize)
+        .toolbar {
+            ToolbarItem {
+                Button("Mind Map", systemImage: "point.3.connected.trianglepath.dotted") {
+                    onRouteSelected(.mindMap(project))
+                }
+            }
+            ToolbarItem {
+                Button("Edit Project", systemImage: "pencil") {
+                    onRouteSelected(.saveProject(project))
+                }
+            }
+            ToolbarItem {
+                Button("Add Task", systemImage: "plus") {
+                    onRouteSelected(.saveTaskInProject(project))
+                }
+            }
+        }
+        .navigationTitle(project.name)
+    }
+
+    private var listContent: some View {
+        ScrollViewReader { proxy in
                 List {
                     progressHeader
                         .listRowSeparator(.hidden)
@@ -81,23 +106,7 @@ struct ProjectDetailScreen: View {
                         proxy.scrollTo(target.id, anchor: .top)
                     }
                 }
-            }
         }
-        .searchable(text: $viewModel.search, prompt: "Search task by name...")
-        .searchToolbarBehavior(.minimize)
-        .toolbar {
-            ToolbarItem {
-                Button("Edit Project", systemImage: "pencil") {
-                    onRouteSelected(.saveProject(project))
-                }
-            }
-            ToolbarItem {
-                Button("Add Task", systemImage: "plus") {
-                    onRouteSelected(.saveTaskInProject(project))
-                }
-            }
-        }
-        .navigationTitle(project.name)
     }
 
     private var progressHeader: some View {

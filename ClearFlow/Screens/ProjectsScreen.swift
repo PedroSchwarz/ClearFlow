@@ -65,6 +65,8 @@ struct ProjectsScreen: View {
                     SaveProjectScreen(project: project)
                 case .saveTaskInProject(let project):
                     SaveTaskScreen(task: nil, project: project)
+                case .mindMap(let project):
+                    ProjectMindMapScreen(project: project) { path.append($0) }
                 case .saveTask(let task):
                     SaveTaskScreen(task: task)
                 case .task(let task):
