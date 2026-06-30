@@ -118,37 +118,37 @@ struct TaskScreen: View {
                     .listRowBackground(Color.clear)
                 }
                 
-                if task.project == nil {
-                    HStack(spacing: 16) {
-                        Button {
-                            viewModel.toggleTaskCompleted(context: modelContext)
-                        } label: {
-                            Label {
-                                Text(task.completed ? "Mark as Incomplete" : "Mark as Complete")
-                            } icon: {
-                                Image(systemName: task.completed ? "xmark.circle" : "checkmark.circle")
-                                    .foregroundStyle(task.completed ? .orange : .green)
-                            }
-                            .contentTransition(.symbolEffect(.replace))
+                HStack(spacing: 16) {
+                    Button {
+                        viewModel.toggleTaskCompleted(context: modelContext)
+                    } label: {
+                        Label {
+                            Text(task.completed ? "Mark as Incomplete" : "Mark as Complete")
+                        } icon: {
+                            Image(systemName: task.completed ? "xmark.circle" : "checkmark.circle")
+                                .foregroundStyle(task.completed ? .orange : .green)
                         }
-                        .buttonStyle(.glass)
-                        .onAppear { viewModel.setShowTopToggle(false) }
-                        .onDisappear { viewModel.setShowTopToggle(true) }
-                        
-                        Spacer()
-                        
-                        if task.notify {
-                            Image(systemName: "bell.fill")
-                                .foregroundStyle(Color.accentColor)
-                        }
-                        
-                        Image(systemName: "circle.fill")
-                            .foregroundStyle(task.color)
-                            .shadow(radius: 2)
+                        .contentTransition(.symbolEffect(.replace))
                     }
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(Color.clear)
+                    .buttonStyle(.glass)
+                    .onAppear { viewModel.setShowTopToggle(false) }
+                    .onDisappear { viewModel.setShowTopToggle(true) }
                     
+                    Spacer()
+                    
+                    if task.notify {
+                        Image(systemName: "bell.fill")
+                            .foregroundStyle(Color.accentColor)
+                    }
+                    
+                    Image(systemName: "circle.fill")
+                        .foregroundStyle(task.color)
+                        .shadow(radius: 2)
+                }
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
+            
+            if task.project == nil {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack(alignment: .top) {
                             Text(task.isOverdue ? "Is Overdue" : task.completed ? "Completed" : "In Progress")
@@ -257,6 +257,29 @@ struct TaskScreen: View {
                 }
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
+                
+                if task.project != nil, task.notNullDependsOn.isEmpty == false {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Depends On")
+                            .font(.title2)
+                        
+                        ForEach(task.notNullDependsOn.sorted(by: { $0.order < $1.order })) { dependency in
+                            HStack(spacing: 12) {
+                                Image(systemName: dependency.completed ? "checkmark.circle.fill" : "circle")
+                                    .foregroundStyle(dependency.completed ? .green : .primary)
+                                
+                                Text(dependency.title)
+                                    .strikethrough(dependency.completed)
+                                
+                                Spacer()
+                            }
+                            .padding(12)
+                            .background(Color(.systemGray6), in: .rect(cornerRadius: 12))
+                        }
+                    }
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+                }
                 
                 if task.hasAudioRecording, let data = task.audioRecording {
                     VStack(alignment: .leading, spacing: 8) {
@@ -390,6 +413,7 @@ struct TaskScreen: View {
                     .listRowBackground(Color.clear)
                 }
         }
+        .contentMargins(.bottom, 16)
         .listStyle(.plain)
         .scrollIndicators(.hidden)
     }
@@ -427,7 +451,7 @@ struct TaskScreen: View {
 
                 Spacer()
 
-                if task.project == nil && viewModel.showTopToggle {
+                if viewModel.showTopToggle {
                     Button {
                         viewModel.toggleTaskCompleted(context: modelContext)
                     } label: {

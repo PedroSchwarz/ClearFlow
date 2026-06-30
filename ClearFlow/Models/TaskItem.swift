@@ -39,6 +39,11 @@ final class TaskItem: Identifiable {
     @Relationship(deleteRule: .nullify, inverse: \Tag.tasks)
     var tags: [Tag]? = []
     
+    @Relationship(inverse: \TaskItem.dependents)
+    var dependsOn: [TaskItem]? = []
+    
+    var dependents: [TaskItem]? = []
+    
     #Index<TaskItem>([\.dueDate, \.completed])
     
     var hasChecklistItems: Bool {
@@ -56,6 +61,19 @@ final class TaskItem: Identifiable {
     var notNullChecklist: [Checklist] { checklistItems ?? [] }
     
     var notNullTags: [Tag] { tags ?? [] }
+    
+    var notNullDependsOn: [TaskItem] { dependsOn ?? [] }
+    
+    var isBlocked: Bool {
+        notNullDependsOn.contains(where: { $0.completed == false })
+    }
+    
+    var firstIncompleteDependency: TaskItem? {
+        notNullDependsOn
+            .filter { $0.completed == false }
+            .sorted(by: { $0.order < $1.order })
+            .first
+    }
     
     var hasDrawing: Bool { drawingData != nil }
     

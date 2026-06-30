@@ -217,6 +217,7 @@ struct TaskListContent: View {
                         .animation(.bouncy, value: viewModel.selectedDate)
                     }
                 }
+                .contentMargins(.bottom, 16)
                 .listStyle(.plain)
                 .scrollIndicators(.hidden)
                 .transition(.opacity)

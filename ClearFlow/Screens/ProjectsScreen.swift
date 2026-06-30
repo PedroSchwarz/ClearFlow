@@ -40,6 +40,7 @@ struct ProjectsScreen: View {
                         .padding()
                     }
                 }
+                .contentMargins(.bottom, 16)
                 .scrollIndicators(.hidden)
             }
             .toolbar {

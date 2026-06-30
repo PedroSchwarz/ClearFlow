@@ -29,6 +29,8 @@ final class SaveTaskViewModel {
     var drawingData: Data? = nil
     var audioRecording: Data? = nil
     var audioDuration: Double = 0
+    var dependsOn: [TaskItem] = []
+    var showDependenciesPicker: Bool = false
     var showDrawingCanvas: Bool = false
     var showDocumentPicker: Bool = false
     var showTagsSheet: Bool = false
@@ -64,10 +66,29 @@ final class SaveTaskViewModel {
             audioRecording = item.audioRecording
             audioDuration = item.audioDuration
             checklist = item.notNullChecklist.sorted(by: { $0.order < $1.order })
+            dependsOn = item.notNullDependsOn
         }
     }
     
     var isInProjectMode: Bool { project != nil }
+    
+    var sortedDependencies: [TaskItem] {
+        dependsOn.sorted(by: { $0.order < $1.order })
+    }
+    
+    func toggleDependency(_ task: TaskItem) {
+        if let index = dependsOn.firstIndex(where: { $0.id == task.id }) {
+            dependsOn.remove(at: index)
+        } else {
+            dependsOn.append(task)
+        }
+    }
+    
+    func removeDependency(_ task: TaskItem) {
+        withAnimation {
+            dependsOn.removeAll(where: { $0.id == task.id })
+        }
+    }
     
     // MARK: Computed Properties
     
@@ -315,6 +336,7 @@ final class SaveTaskViewModel {
         if let project {
             taskItem.project = project
             taskItem.order = (project.notNullTasks.map(\.order).max() ?? 0) + 1
+            taskItem.dependsOn = dependsOn
         }
         
         context.insert(taskItem)
@@ -370,6 +392,9 @@ final class SaveTaskViewModel {
         task.audioDuration = audioDuration
         task.color = color
         task.tags = tags
+        if isInProjectMode {
+            task.dependsOn = dependsOn
+        }
         
         let oldItems = task.checklistItems ?? []
         let newItems = checklist

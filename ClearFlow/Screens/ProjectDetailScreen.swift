@@ -24,12 +24,29 @@ struct ProjectDetailScreen: View {
                     
                     if project.notNullTasks.isEmpty == false {
                         ForEach(filteredTasks) { task in
-                            Button {
-                                onRouteSelected(.task(task: task))
-                            } label: {
-                                taskRow(task: task)
+                            VStack(alignment: .leading, spacing: 8) {
+                                Button {
+                                    onRouteSelected(.task(task: task))
+                                } label: {
+                                    taskRow(task: task)
+                                }
+                                .buttonStyle(.plain)
+                                
+                                if let dependency = task.firstIncompleteDependency {
+                                    Button {
+                                        withAnimation(.smooth) {
+                                            proxy.scrollTo(dependency.id, anchor: .top)
+                                        }
+                                    } label: {
+                                        Label("Depends on: \(dependency.title)", systemImage: "lock.fill")
+                                            .font(.caption)
+                                            .lineLimit(1)
+                                            .labelStyle(.titleOnly)
+                                    }
+                                    .buttonStyle(.glass)
+                                    .tint(.orange)
+                                }
                             }
-                            .buttonStyle(.plain)
                             .id(task.id)
                             .listRowBackground(Color.clear)
                         }
@@ -37,6 +54,7 @@ struct ProjectDetailScreen: View {
                         .onDelete(perform: deleteTasks(at:))
                     }
                 }
+                .contentMargins(.bottom, 16)
                 .listStyle(.plain)
                 .scrollIndicators(.hidden)
                 .overlay {
@@ -117,9 +135,31 @@ struct ProjectDetailScreen: View {
 
     private func taskRow(task: TaskItem) -> some View {
         VStack(alignment: .leading) {
-            Text(task.title)
-                .font(.headline)
-                .strikethrough(task.completed)
+            HStack(alignment: .top, spacing: 8) {
+                Text(task.title)
+                    .font(.headline)
+                    .strikethrough(task.completed)
+                
+                Spacer(minLength: 32)
+                
+                if task.hasAttachments {
+                    Image(systemName: "paperclip")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 16)
+                }
+                
+                if task.hasAudioRecording {
+                    Image(systemName: "microphone.fill")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 12)
+                }
+                
+                Image(systemName: "circle.fill")
+                    .foregroundStyle(task.color)
+                    .shadow(radius: 2)
+            }
 
             if task.notes.isEmpty == false {
                 Text(task.attributedNotes)
@@ -127,34 +167,12 @@ struct ProjectDetailScreen: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
             }
-
+            
             if task.hasChecklistItems {
-                HStack(alignment: .bottom, spacing: 8) {
-                    if task.hasAttachments {
-                        Image(systemName: "paperclip")
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 16)
-                    }
-                    
-                    if task.hasAudioRecording {
-                        Image(systemName: "microphone.fill")
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 12)
-                    }
-                    
-                    Image(systemName: "circle.fill")
-                        .foregroundStyle(task.color)
-                        .shadow(radius: 2)
-                    
-                    Spacer(minLength: 32)
-                    
-                    ProgressView(value: task.completedChecklistItems, total: task.totalChecklistItems)
-                        .tint(.green)
-                        .frame(width: 64)
-                }
-                .padding(.top, 4)
+                ProgressView(value: task.completedChecklistItems, total: task.totalChecklistItems)
+                    .tint(.green)
+                    .frame(width: 64)
+                    .padding(.top, 8)
             }
         }
         .padding(.vertical, 8)

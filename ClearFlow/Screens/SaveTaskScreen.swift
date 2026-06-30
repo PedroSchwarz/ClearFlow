@@ -175,6 +175,10 @@ struct SaveTaskScreen: View {
                         documentsSection
                     }
                     
+                    if viewModel.isInProjectMode {
+                        dependenciesSection
+                    }
+                    
                     VStack(alignment: .leading) {
                         HStack(alignment: .bottom) {
                             Text("Checklist")
@@ -310,6 +314,15 @@ struct SaveTaskScreen: View {
                 initialTags: viewModel.tags,
                 onSelected: { viewModel.tags = $0 }
             )
+        }
+        .sheet(isPresented: $viewModel.showDependenciesPicker) {
+            if let project = viewModel.project {
+                DependencyPickerSheet(
+                    project: project,
+                    currentTask: viewModel.task,
+                    selected: $viewModel.dependsOn
+                )
+            }
         }
         .fileImporter(
             isPresented: $viewModel.showDocumentPicker,
@@ -688,6 +701,142 @@ struct SaveTaskScreen: View {
         .animation(.snappy, value: viewModel.documentNames.count)
         .listRowSeparator(.hidden)
         .listRowBackground(Color.clear)
+    }
+    
+    // MARK: Dependencies section
+    
+    private var dependenciesSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("Depends On")
+                    .font(.title2)
+                
+                Spacer()
+                
+                Button("Select Dependencies", systemImage: "link") {
+                    viewModel.showDependenciesPicker = true
+                }
+                .labelStyle(.iconOnly)
+                .buttonBorderShape(.circle)
+                .buttonStyle(.glass)
+                .controlSize(.small)
+            }
+            
+            if viewModel.dependsOn.isEmpty {
+                Text("No dependencies selected.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            } else {
+                ForEach(viewModel.sortedDependencies) { dependency in
+                    HStack(spacing: 12) {
+                        Image(systemName: dependency.completed ? "checkmark.circle.fill" : "circle")
+                            .foregroundStyle(dependency.completed ? .green : .primary)
+                        
+                        Text(dependency.title)
+                            .strikethrough(dependency.completed)
+                            .lineLimit(1)
+                        
+                        Spacer()
+                        
+                        Button("Remove Dependency", systemImage: "xmark.circle") {
+                            viewModel.removeDependency(dependency)
+                        }
+                        .labelStyle(.iconOnly)
+                        .foregroundStyle(.red)
+                        .buttonStyle(.plain)
+                    }
+                    .padding(12)
+                    .background(Color(.systemGray6), in: .rect(cornerRadius: 12))
+                }
+            }
+        }
+        .animation(.snappy, value: viewModel.dependsOn.map(\.id))
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear)
+    }
+}
+
+// MARK: - Dependency Picker Sheet
+
+private struct DependencyPickerSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    
+    let project: Project
+    let currentTask: TaskItem?
+    @Binding var selected: [TaskItem]
+    
+    private var availableTasks: [TaskItem] {
+        project.sortedTasks.filter { candidate in
+            if let currentTask, candidate.id == currentTask.id { return false }
+            if let currentTask,
+               candidate.notNullDependsOn.contains(where: { $0.id == currentTask.id }) {
+                return false
+            }
+            return true
+        }
+    }
+    
+    var body: some View {
+        NavigationStack {
+            Group {
+                if availableTasks.isEmpty {
+                    ContentUnavailableView {
+                        Label("No tasks available", systemImage: "link")
+                    } description: {
+                        Text("Add more tasks to this project to set up dependencies.")
+                            .multilineTextAlignment(.center)
+                    }
+                } else {
+                    List(availableTasks) { task in
+                        Button {
+                            toggle(task)
+                        } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: isSelected(task) ? "checkmark.circle.fill" : "circle")
+                                    .foregroundStyle(isSelected(task) ? .green : .primary)
+                                
+                                VStack(alignment: .leading, spacing: 6) {
+                                    Text(task.title)
+                                        .font(.headline)
+                                        .strikethrough(task.completed)
+                                    
+                                    if task.completed {
+                                        Text("Completed")
+                                            .font(.subheadline)
+                                            .foregroundStyle(.green)
+                                    }
+                                }
+                                
+                                Spacer()
+                            }
+                            .padding(.vertical, 8)
+                            .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    .listStyle(.plain)
+                }
+            }
+            .navigationTitle("Select Dependencies")
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+    
+    private func isSelected(_ task: TaskItem) -> Bool {
+        selected.contains(where: { $0.id == task.id })
+    }
+    
+    private func toggle(_ task: TaskItem) {
+        if let index = selected.firstIndex(where: { $0.id == task.id }) {
+            selected.remove(at: index)
+        } else {
+            selected.append(task)
+        }
     }
 }
 
