@@ -259,6 +259,7 @@ final class TaskDetailViewModel {
             task.project = nil
             task.order = 0
             task.dueDate = moveToCalendarDate
+            task.dependsOn = []
         }
         
         do {

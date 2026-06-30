@@ -68,9 +68,11 @@ struct ProjectsScreen: View {
                 case .saveTask(let task):
                     SaveTaskScreen(task: task)
                 case .task(let task):
-                    TaskScreen(task: task) {
-                        path.append(Route.saveTask(task: task))
-                    }
+                    TaskScreen(
+                        task: task,
+                        onEdit: { path.append(Route.saveTask(task: task)) },
+                        onNavigateToTask: { path.append(Route.task(task: $0)) }
+                    )
                 case .settings:
                     SettingsScreen()
                 }

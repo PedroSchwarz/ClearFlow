@@ -17,7 +17,7 @@ final class Project: Identifiable {
     var colorAlpha: Double = 1
     var createdAt: Date = Date()
 
-    @Relationship(deleteRule: .nullify, inverse: \TaskItem.project)
+    @Relationship(deleteRule: .cascade, inverse: \TaskItem.project)
     var tasks: [TaskItem]? = []
 
     var notNullTasks: [TaskItem] { tasks ?? [] }

@@ -22,10 +22,12 @@ struct TaskScreen: View {
     @State private var shareURLs: TaskShareURLs?
     
     let onEdit: () -> Void
+    let onNavigateToTask: (TaskItem) -> Void
     
-    init(task: TaskItem, onEdit: @escaping () -> Void) {
+    init(task: TaskItem, onEdit: @escaping () -> Void, onNavigateToTask: @escaping (TaskItem) -> Void = { _ in }) {
         _viewModel = State(wrappedValue: TaskDetailViewModel(task: task))
         self.onEdit = onEdit
+        self.onNavigateToTask = onNavigateToTask
     }
     
     private var task: TaskItem { viewModel.task }
@@ -259,26 +261,41 @@ struct TaskScreen: View {
                 .listRowBackground(Color.clear)
                 
                 if task.project != nil, task.notNullDependsOn.isEmpty == false {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Depends On")
-                            .font(.title2)
-                        
-                        ForEach(task.notNullDependsOn.sorted(by: { $0.order < $1.order })) { dependency in
+                    Text("Depends On")
+                        .font(.title2)
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
+                    
+                    ForEach(task.notNullDependsOn.sorted(by: { $0.order < $1.order })) { dependency in
+                        Button {
+                            onNavigateToTask(dependency)
+                        } label: {
                             HStack(spacing: 12) {
                                 Image(systemName: dependency.completed ? "checkmark.circle.fill" : "circle")
                                     .foregroundStyle(dependency.completed ? .green : .primary)
                                 
                                 Text(dependency.title)
                                     .strikethrough(dependency.completed)
+                                    .lineLimit(2)
+                                    .multilineTextAlignment(.leading)
                                 
                                 Spacer()
+                                
+                                Image(systemName: "chevron.right")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
                             }
-                            .padding(12)
-                            .background(Color(.systemGray6), in: .rect(cornerRadius: 12))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.vertical, 8)
+                            .contentShape(.rect)
                         }
+                        .buttonStyle(.glass)
+                        .buttonBorderShape(.roundedRectangle(radius: 12))
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(.top, .zero)
+                        .listRowInsets(.bottom, 8)
                     }
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(Color.clear)
                 }
                 
                 if task.hasAudioRecording, let data = task.audioRecording {

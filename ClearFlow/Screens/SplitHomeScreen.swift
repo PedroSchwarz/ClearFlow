@@ -107,9 +107,11 @@ struct SplitHomeScreen: View {
         switch route {
         case .task(let task):
             NavigationStack {
-                TaskScreen(task: task) {
-                    selectedRoute = .saveTask(task: task)
-                }
+                TaskScreen(
+                    task: task,
+                    onEdit: { selectedRoute = .saveTask(task: task) },
+                    onNavigateToTask: { selectedRoute = .task(task: $0) }
+                )
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button("Close", systemImage: "xmark") {
