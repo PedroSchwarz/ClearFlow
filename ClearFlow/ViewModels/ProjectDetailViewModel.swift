@@ -6,6 +6,8 @@ import WidgetKit
 @Observable
 final class ProjectDetailViewModel {
     var search: String = ""
+    var showTagFilterSheet: Bool = false
+    var filterTags: [Tag] = []
 
     private let notificationService: NotificationService
     private let calendarService: CalendarService
@@ -18,8 +20,13 @@ final class ProjectDetailViewModel {
     func filteredTasks(from project: Project) -> [TaskItem] {
         let sorted = project.sortedTasks
         let trimmed = search.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard trimmed.isEmpty == false else { return sorted }
-        return sorted.filter { $0.title.localizedCaseInsensitiveContains(trimmed) }
+        let searched = trimmed.isEmpty
+            ? sorted
+            : sorted.filter { $0.title.localizedCaseInsensitiveContains(trimmed) }
+        guard filterTags.isEmpty == false else { return searched }
+        return searched.filter { task in
+            filterTags.contains(where: { task.notNullTags.contains($0) })
+        }
     }
 
     func toggleCompleteTask(task: TaskItem, context: ModelContext) {

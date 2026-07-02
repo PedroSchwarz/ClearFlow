@@ -32,6 +32,14 @@ struct ProjectDetailScreen: View {
                 }
             }
         }
+        .sheet(isPresented: $viewModel.showTagFilterSheet) {
+            TagsSheet(
+                canAddNewTag: false,
+                initialTags: viewModel.filterTags,
+                onSelected: { viewModel.filterTags = $0 }
+            )
+            .presentationDetents([.medium, .large])
+        }
         .navigationTitle(project.name)
     }
 
@@ -43,6 +51,27 @@ struct ProjectDetailScreen: View {
                         .listRowBackground(Color.clear)
                     
                     if project.notNullTasks.isEmpty == false {
+                        HStack(spacing: .zero) {
+                            Spacer()
+                            
+                            Button("Filter by Tags", systemImage: "tag") {
+                                viewModel.showTagFilterSheet = true
+                            }
+                            .labelStyle(.iconOnly)
+                            .buttonBorderShape(.circle)
+                            .buttonStyle(.glass)
+                            .tint(viewModel.filterTags.isEmpty ? .primary : .green)
+                            
+                            Button("Mind Map", systemImage: "point.3.connected.trianglepath.dotted") {
+                                onRouteSelected(.mindMap(project))
+                            }
+                            .labelStyle(.iconOnly)
+                            .buttonBorderShape(.circle)
+                            .buttonStyle(.glass)
+                        }
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
+                        
                         ForEach(filteredTasks) { task in
                             VStack(alignment: .leading, spacing: 8) {
                                 Button {
@@ -87,9 +116,9 @@ struct ProjectDetailScreen: View {
                         }
                     } else if filteredTasks.isEmpty {
                         ContentUnavailableView {
-                            Label("No tasks found", systemImage: "magnifyingglass")
+                            Label("No tasks found", systemImage: "tag.slash")
                         } description: {
-                            Text("Try clearing your search.")
+                            Text("You have no tasks for the current tags and/or search term. Try removing some tags or clearing the search.")
                                 .multilineTextAlignment(.center)
                         }
                     }
@@ -135,14 +164,6 @@ struct ProjectDetailScreen: View {
                     .tint(project.color)
                     .scaleEffect(y: 2, anchor: .center)
             }
-            
-            Button("Mind Map", systemImage: "point.3.connected.trianglepath.dotted") {
-                onRouteSelected(.mindMap(project))
-            }
-            .labelStyle(.iconOnly)
-            .buttonBorderShape(.circle)
-            .buttonStyle(.glass)
-            .controlSize(.large)
         }
     }
 
@@ -179,6 +200,26 @@ struct ProjectDetailScreen: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
+            }
+            
+            if task.notNullTags.isEmpty == false {
+                FlowLayout(spacing: 6) {
+                    ForEach(task.notNullTags) { tag in
+                        Text(tag.label)
+                            .foregroundStyle(task.color)
+                            .font(.caption)
+                            .lineLimit(1)
+                            .padding(.vertical, 4)
+                            .padding(.horizontal, 8)
+                            .background {
+                                RoundedRectangle(cornerRadius: 6)
+                                    .stroke(style: .init(lineWidth: 1))
+                                    .fill(task.color)
+                            }
+                        
+                    }
+                }
+                .padding(.top, 2)
             }
             
             if task.hasChecklistItems {

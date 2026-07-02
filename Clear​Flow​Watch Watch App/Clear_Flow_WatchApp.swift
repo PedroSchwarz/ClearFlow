@@ -14,8 +14,18 @@ struct Clear_Flow_Watch_Watch_AppApp: App {
     
     var body: some Scene {
         WindowGroup {
-            WatchTaskListScreen()
+            RootTabView()
         }
         .modelContainer(container)
+    }
+}
+
+private struct RootTabView: View {
+    var body: some View {
+        TabView {
+            WatchTaskListScreen()
+            WatchProjectsScreen()
+        }
+        .tabViewStyle(.page)
     }
 }

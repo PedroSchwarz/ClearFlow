@@ -9,6 +9,7 @@ import SwiftUI
 
 struct WatchTaskRow: View {
     let task: TaskItem
+    var hideDueDate: Bool = false
     
     var body: some View {
         VStack(alignment: .leading) {
@@ -32,21 +33,28 @@ struct WatchTaskRow: View {
                     .lineLimit(2)
             }
             
-            HStack(spacing: 6) {
-                if task.completed {
-                    Text("Completed")
-                        .font(.footnote)
-                        .foregroundStyle(.green)
-                } else {
-                    Text("Due time:")
-                        .font(.footnote)
-                    
-                    Text(task.dueDate, format: .dateTime.hour().minute())
-                        .font(.footnote.bold())
-                        .foregroundStyle(task.isOverdue ? .red : .primary)
+            if hideDueDate == false {
+                HStack(spacing: 6) {
+                    if task.completed {
+                        Text("Completed")
+                            .font(.footnote)
+                            .foregroundStyle(.green)
+                    } else {
+                        Text("Due time:")
+                            .font(.footnote)
+                        
+                        Text(task.dueDate, format: .dateTime.hour().minute())
+                            .font(.footnote.bold())
+                            .foregroundStyle(task.isOverdue ? .red : .primary)
+                    }
                 }
+                .padding(.top, 4)
+            } else if task.completed {
+                Text("Completed")
+                    .font(.footnote)
+                    .foregroundStyle(.green)
+                    .padding(.top, 4)
             }
-            .padding(.top, 4)
             
             if task.hasChecklistItems {
                 ProgressView(value: task.completedChecklistItems, total: task.totalChecklistItems)

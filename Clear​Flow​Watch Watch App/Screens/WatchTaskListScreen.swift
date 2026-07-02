@@ -89,6 +89,8 @@ struct WatchTaskListScreen: View {
                     WatchTaskDetailScreen(viewModel: WatchTaskDetailViewModel(task: task))
                 case .focusTimer(let task):
                     WatchFocusTimerScreen(task: task)
+                case .project(let project):
+                    WatchProjectDetailScreen(project: project) { path.append($0) }
                 }
             }
         }

@@ -18,7 +18,16 @@ struct WatchTaskDetailScreen: View {
         
         List {
             TaskHeaderSection(task: viewModel.task)
-            TaskStatusSection(task: viewModel.task)
+
+            if viewModel.task.project == nil {
+                TaskStatusSection(task: viewModel.task)
+            } else if viewModel.task.completed, let completedAt = viewModel.task.completedAt {
+                TaskCompletedStatusSection(completedAt: completedAt)
+            }
+
+            if viewModel.task.project != nil, viewModel.task.notNullDependsOn.isEmpty == false {
+                TaskDependenciesSection(dependencies: viewModel.task.notNullDependsOn)
+            }
             
             if viewModel.task.notify {
                 Label("Reminder enabled", systemImage: "bell.fill")
@@ -122,6 +131,51 @@ private struct TaskHeaderSection: View {
                 .foregroundStyle(task.color)
                 .shadow(radius: 2)
                 .accessibilityHidden(true)
+        }
+    }
+}
+
+// MARK: - Completed Status Section
+
+private struct TaskCompletedStatusSection: View {
+    let completedAt: Date
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Image(systemName: "checkmark.circle")
+                .font(.caption)
+                .foregroundStyle(.green)
+
+            Text("Completed at")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+
+            Text(completedAt, format: .dateTime.hour().minute())
+                .font(.caption.bold())
+        }
+        .listRowBackground(Color.clear)
+    }
+}
+
+// MARK: - Dependencies Section
+
+private struct TaskDependenciesSection: View {
+    let dependencies: [TaskItem]
+
+    var body: some View {
+        Section("Depends on") {
+            ForEach(dependencies) { dependency in
+                HStack(spacing: 8) {
+                    Image(systemName: dependency.completed ? "checkmark.circle.fill" : "lock.fill")
+                        .font(.caption)
+                        .foregroundStyle(dependency.completed ? .green : .orange)
+
+                    Text(dependency.title)
+                        .font(.subheadline)
+                        .strikethrough(dependency.completed)
+                        .foregroundStyle(dependency.completed ? .secondary : .primary)
+                }
+            }
         }
     }
 }
@@ -260,25 +314,23 @@ private struct TaskChecklistSection: View {
             let sortedChecklist = task.notNullChecklist.sorted { $0.order < $1.order }
             
             ForEach(sortedChecklist) { item in
-                HStack(spacing: 8) {
-                    Image(systemName: item.completed ? "checkmark.circle.fill" : "circle")
-                        .font(.caption)
-                        .foregroundStyle(item.completed ? .green : .secondary)
-                    
-                    Text(item.title)
-                        .font(.subheadline)
-                        .strikethrough(item.completed)
-                        .foregroundStyle(item.completed ? .secondary : .primary)
-                }
-                .swipeActions(edge: .leading) {
-                    Button(
-                        item.completed ? "Mark Incomplete" : "Mark Complete",
-                        systemImage: item.completed ? "xmark" : "checkmark"
-                    ) {
-                        onToggle(item)
+                Button {
+                    onToggle(item)
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: item.completed ? "checkmark.circle.fill" : "circle")
+                            .font(.caption)
+                            .foregroundStyle(item.completed ? .green : .secondary)
+                            .contentTransition(.symbolEffect(.replace))
+
+                        Text(item.title)
+                            .font(.subheadline)
+                            .strikethrough(item.completed)
+                            .foregroundStyle(item.completed ? .secondary : .primary)
                     }
-                    .tint(item.completed ? .orange : .green)
+                    .contentShape(.rect)
                 }
+                .buttonStyle(.plain)
             }
         }
     }
