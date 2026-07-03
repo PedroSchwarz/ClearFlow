@@ -36,7 +36,11 @@ struct ProjectDetailScreen: View {
             TagsSheet(
                 canAddNewTag: false,
                 initialTags: viewModel.filterTags,
-                onSelected: { viewModel.filterTags = $0 }
+                onSelected: { tags in
+                    withAnimation {
+                        viewModel.filterTags = tags
+                    }
+                }
             )
             .presentationDetents([.medium, .large])
         }
@@ -52,6 +56,16 @@ struct ProjectDetailScreen: View {
                     
                     if project.notNullTasks.isEmpty == false {
                         HStack(spacing: .zero) {
+                            HStack {
+                                Text(viewModel.filterTags.isEmpty ? "All Tasks" : "Filtered Tasks")
+                                    .font(.title3.bold())
+                                    .contentTransition(.opacity)
+                                
+                                Text(filteredTasks.count, format: .number)
+                                    .font(.headline.weight(.regular).monospaced())
+                                    .contentTransition(.numericText())
+                            }
+                            
                             Spacer()
                             
                             Button("Filter by Tags", systemImage: "tag") {
@@ -71,6 +85,7 @@ struct ProjectDetailScreen: View {
                         }
                         .listRowSeparator(.hidden)
                         .listRowBackground(Color.clear)
+                        .listRowInsets(.bottom, .zero)
                         
                         ForEach(filteredTasks) { task in
                             VStack(alignment: .leading, spacing: 8) {
@@ -134,7 +149,7 @@ struct ProjectDetailScreen: View {
     }
 
     private var progressHeader: some View {
-        HStack(spacing: 16) {
+        HStack(spacing: 20) {
             Image(systemName: project.icon)
                 .font(.title3)
                 .foregroundStyle(project.color)
@@ -162,8 +177,23 @@ struct ProjectDetailScreen: View {
                 
                 ProgressView(value: project.progress)
                     .tint(project.color)
-                    .scaleEffect(y: 2, anchor: .center)
+                    .scaleEffect(y: 1, anchor: .center)
             }
+            
+            Text(project.progress, format: .percent.precision(.fractionLength(0)))
+                .minimumScaleFactor(0.8)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .contentTransition(.numericText())
+                .frame(width: 48, height: 48)
+                .overlay {
+                    Circle()
+                        .trim(from: 0, to: project.progress)
+                        .stroke(lineWidth: 2)
+                        .fill(project.color)
+                        .rotationEffect(.degrees(270))
+                }
+                .glassEffect(in: .circle)
         }
     }
 
