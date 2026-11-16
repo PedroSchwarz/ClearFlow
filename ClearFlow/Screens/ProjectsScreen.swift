@@ -57,6 +57,11 @@ struct ProjectsScreen: View {
                 }
             }
             .navigationTitle("Projects")
+            #if DEBUG
+            .task {
+                if path.isEmpty, let route = DemoData.projectsRoute(in: projects) { path.append(route) }
+            }
+            #endif
             .navigationDestination(for: Route.self) { route in
                 switch route {
                 case .project(let project):

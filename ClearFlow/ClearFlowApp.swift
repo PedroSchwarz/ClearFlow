@@ -18,6 +18,9 @@ struct ClearFlowApp: App {
     private let notificationService = NotificationService.shared
     
     var sharedModelContainer: ModelContainer = {
+        #if DEBUG
+        if DemoData.isEnabled { return DemoData.makeContainer() }
+        #endif
         let container = ModelContainerProvider.makeContainer()
         container.mainContext.autosaveEnabled = true
         return container
@@ -47,6 +50,12 @@ struct ClearFlowApp: App {
                 }
             }
             .task {
+                #if DEBUG
+                if DemoData.isEnabled {
+                    await viewModel.authenticate(checkFaceID: false)
+                    return
+                }
+                #endif
                 await viewModel.authenticate(checkFaceID: useFaceID)
                 _ = await notificationService.requestAuthorization()
             }

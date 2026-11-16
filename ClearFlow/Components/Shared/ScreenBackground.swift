@@ -51,6 +51,7 @@ struct ScreenBackground<Content: View>: View {
             
             content()
         }
+        .readableScrollContent()
     }
 }
 

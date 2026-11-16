@@ -6,12 +6,9 @@
 //
 
 import SwiftUI
-import StoreKit
 import SwiftData
 
 struct SplitHomeScreen: View {
-    @Environment(\.requestReview) var requestReview
-    
     @Bindable private var subscriptionService = SubscriptionsService.shared
     
     @Query(
@@ -20,7 +17,6 @@ struct SplitHomeScreen: View {
         order: .forward
     ) private var tasks: [TaskItem]
     
-    @AppStorage("appCycle") private var appCycle: Int = 0
     @AppStorage("showTutorial") private var showTutorial: Bool = true
     
     @State private var viewModel = HomeViewModel()
@@ -68,7 +64,7 @@ struct SplitHomeScreen: View {
                     .searchable(text: $viewModel.search, prompt: "Search task by key...")
                     .searchToolbarBehavior(.minimize)
             }
-            .navigationSplitViewColumnWidth(min: 420, ideal: 420, max: 420)
+            .navigationSplitViewColumnWidth(min: 320, ideal: 380, max: 420)
         } detail: {
             Group {
                 if let route = selectedRoute {
@@ -97,9 +93,14 @@ struct SplitHomeScreen: View {
                 break
             }
         }
-        .onAppear { updateAppCycleAndRequestReview() }
+        #if DEBUG
+        .task {
+            if DemoData.route == .ai { viewModel.showAISuggestions = true }
+            if let route = DemoData.homeRoute(in: tasks) { selectedRoute = route }
+        }
+        #endif
     }
-    
+
     // MARK: Detail content
     
     @ViewBuilder
@@ -145,18 +146,6 @@ struct SplitHomeScreen: View {
         case .project, .saveProject, .saveTaskInProject, .mindMap:
             EmptyView()
         }
-    }
-    
-    // MARK: Request Review
-    
-    private func updateAppCycleAndRequestReview() {
-        if appCycle > 10 { return }
-        
-        if appCycle == 10 {
-            requestReview()
-        }
-        
-        appCycle += 1
     }
 }
 

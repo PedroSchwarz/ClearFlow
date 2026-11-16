@@ -6,12 +6,9 @@
 //
 
 import SwiftUI
-import StoreKit
 import SwiftData
 
 struct HomeScreen: View {
-    @Environment(\.requestReview) var requestReview
-    
     @Bindable private var subscriptionService = SubscriptionsService.shared
     
     @Query(
@@ -20,7 +17,6 @@ struct HomeScreen: View {
         order: .forward
     ) private var tasks: [TaskItem]
     
-    @AppStorage("appCycle") private var appCycle: Int = 0
     @AppStorage("showTutorial") private var showTutorial: Bool = true
     
     @State private var viewModel = HomeViewModel()
@@ -73,8 +69,13 @@ struct HomeScreen: View {
                 TutorialScreen(showActions: true)
                     .interactiveDismissDisabled(true)
             }
-            .onAppear { updateAppCycleAndRequestReview() }
             .navigationTitle(viewModel.title)
+            #if DEBUG
+            .task {
+                if DemoData.route == .ai { viewModel.showAISuggestions = true }
+                if path.isEmpty, let route = DemoData.homeRoute(in: tasks) { path.append(route) }
+            }
+            #endif
             .navigationDestination(for: Route.self) { route in
                 switch route {
                 case .saveTask(let task):
@@ -92,18 +93,6 @@ struct HomeScreen: View {
                 }
             }
         }
-    }
-    
-    // MARK: Request Review
-    
-    private func updateAppCycleAndRequestReview() {
-        if appCycle > 10 { return }
-        
-        if appCycle == 10 {
-            requestReview()
-        }
-        
-        appCycle += 1
     }
 }
 
