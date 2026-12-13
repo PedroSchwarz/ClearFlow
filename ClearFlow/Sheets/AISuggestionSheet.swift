@@ -61,6 +61,7 @@ struct GeneratedSubtaskList {
 struct AISuggestionSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     
     @State private var goal: String = ""
     @State private var isGenerating: Bool = false
@@ -140,6 +141,7 @@ struct AISuggestionSheet: View {
             VStack(alignment: .leading, spacing: 12) {
                 Text("What do you want to achieve?")
                     .font(.title2)
+                    .accessibilityAddTraits(.isHeader)
                 
                 TextField("Describe your goal or what you need to get done...", text: $goal, axis: .vertical)
                     .focused($focused)
@@ -179,6 +181,7 @@ struct AISuggestionSheet: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Suggested Tasks")
                         .font(.title2)
+                        .accessibilityAddTraits(.isHeader)
                     
                     Text("Tap to select which tasks to create")
                         .font(.subheadline)
@@ -189,22 +192,19 @@ struct AISuggestionSheet: View {
                 
                 ForEach(Array(generatedTasks.enumerated()), id: \.offset) { index, task in
                     Button {
-                        withAnimation {
-                            if selectedTasks.contains(index) {
-                                selectedTasks.remove(index)
-                            } else {
-                                selectedTasks.insert(index)
-                            }
-                        }
+                        toggleSelection(of: index)
                     } label: {
                         HStack(alignment: .top, spacing: 12) {
                             Image(systemName: selectedTasks.contains(index) ? "checkmark.circle.fill" : "circle")
                                 .foregroundStyle(selectedTasks.contains(index) ? .green : .secondary)
                                 .contentTransition(.symbolEffect(.replace))
+                                .accessibilityHidden(true)
                             
                             VStack(alignment: .leading, spacing: 6) {
                                 Text(task.title)
                                     .font(.headline)
+                                    .accessibilityAddTraits(selectedTasks.contains(index) ? [.isButton, .isSelected] : .isButton)
+                                    .accessibilityAction { toggleSelection(of: index) }
                                 
                                 Text(task.notes)
                                     .font(.subheadline)
@@ -218,6 +218,7 @@ struct AISuggestionSheet: View {
                                                 Image(systemName: "circle")
                                                     .font(.caption2)
                                                     .foregroundStyle(.secondary)
+                                                    .accessibilityHidden(true)
                                                 
                                                 Text(item.title)
                                                     .font(.caption)
@@ -242,6 +243,8 @@ struct AISuggestionSheet: View {
                         .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
+                    // The row holds a date picker, so its parts stay separate elements; the title toggles the selection.
+                    .accessibilityElement(children: .contain)
                     .listRowBackground(Color.clear)
                 }
                 
@@ -269,6 +272,16 @@ struct AISuggestionSheet: View {
         .scrollIndicators(.hidden)
     }
     
+    private func toggleSelection(of index: Int) {
+        withAnimation {
+            if selectedTasks.contains(index) {
+                selectedTasks.remove(index)
+            } else {
+                selectedTasks.insert(index)
+            }
+        }
+    }
+    
     // MARK: - Generate Tasks
     
     private func generateTasks() {
@@ -283,7 +296,7 @@ struct AISuggestionSheet: View {
             do {
                 let tasks = try await generateWithRetry(goal: goal)
                 
-                withAnimation(.bouncy) {
+                withAnimation(reduceMotion ? nil : .bouncy) {
                     generatedTasks = tasks
                     selectedTasks = Set(0..<generatedTasks.count)
                     taskDueDates = Dictionary(

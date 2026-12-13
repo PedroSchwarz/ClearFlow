@@ -8,6 +8,8 @@
 import SwiftUI
 
 struct SplashScreen: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    
     @State var isInitialState: Bool = true
     
     let colors: [Color] = [
@@ -34,20 +36,26 @@ struct SplashScreen: View {
                 .font(.largeTitle)
                 .bold()
                 .mask {
-                    LinearGradient(
-                        gradient: .init(
-                            colors: colors
-                        ),
-                        startPoint: startPoint,
-                        endPoint: endPoint
-                    )
+                    if reduceMotion {
+                        Rectangle()
+                    } else {
+                        LinearGradient(
+                            gradient: .init(
+                                colors: colors
+                            ),
+                            startPoint: startPoint,
+                            endPoint: endPoint
+                        )
+                    }
                 }
             
             Text("Minimalist Daily Tasks Tracker")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
         }
+        .accessibilityElement(children: .combine)
         .onAppear() {
+            guard reduceMotion == false else { return }
             withAnimation(.linear(duration: 2.5).delay(0.25).repeatForever(autoreverses: false)) {
                 isInitialState = false
             }

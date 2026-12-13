@@ -11,6 +11,11 @@ import SwiftData
 struct TaskListContent: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    
+    @ScaledMetric(relativeTo: .callout) private var dueFontSize: CGFloat = 16
+    @ScaledMetric(relativeTo: .title2) private var calendarTitleHeight: CGFloat = 26
     
     let tasks: [TaskItem]
     @Bindable var viewModel: HomeViewModel
@@ -36,7 +41,7 @@ struct TaskListContent: View {
                     if subscriptionService.isPremium {
                         CalendarPageView(selectedDate: viewModel.selectedDate, tasksPerDay: viewModel.tasksPerDay(from: tasks)) { viewModel.selectDate($0) }
                             .sensoryFeedback(.impact, trigger: viewModel.selectedDate)
-                            .frame(height: 100)
+                            .frame(height: 100 + min(max(calendarTitleHeight - 26, 0), 10))
                             .listRowSeparator(.hidden)
                             .listRowBackground(Color.clear)
                             .listRowInsets([.leading, .trailing, .bottom], .zero)
@@ -50,6 +55,7 @@ struct TaskListContent: View {
                             HStack(alignment: .bottom) {
                                 Text("Current Progress")
                                     .font(.title3.bold())
+                                    .accessibilityAddTraits(.isHeader)
                                 
                                 Spacer()
                                 
@@ -58,6 +64,7 @@ struct TaskListContent: View {
                                         .font(.callout)
                                         .foregroundStyle(.secondary)
                                         .monospaced()
+                                        .accessibilityLabel("\(selectedDateTasks.count) of 10 tasks used")
                                 }
                             }
                             
@@ -77,13 +84,14 @@ struct TaskListContent: View {
                         Button {
                             viewModel.showTagFilterSheet = true
                         } label: {
-                            Label("Filter by Tags", systemImage: "tag")
+                            Label("Filter by Tags", systemImage: differentiateWithoutColor && viewModel.filterTags.isEmpty == false ? "tag.fill" : "tag")
                                 .labelStyle(.iconOnly)
                                 .frame(width: 24, height: 24)
                         }
                         .buttonBorderShape(.circle)
                         .buttonStyle(.glass)
                         .tint(viewModel.filterTags.isEmpty ? .primary : .green)
+                        .accessibilityValue(viewModel.filterTags.isEmpty ? Text(verbatim: "") : Text("Filter active"))
                         
                         Button {
                             viewModel.showFullCalendarView = true
@@ -130,6 +138,7 @@ struct TaskListContent: View {
                                                 .resizable()
                                                 .scaledToFit()
                                                 .frame(width: 16)
+                                                .accessibilityLabel("Has attachments")
                                         }
                                         
                                         if task.hasAudioRecording {
@@ -137,11 +146,13 @@ struct TaskListContent: View {
                                                 .resizable()
                                                 .scaledToFit()
                                                 .frame(width: 12)
+                                                .accessibilityLabel("Has audio note")
                                         }
                                         
                                         Image(systemName: "circle.fill")
                                             .foregroundStyle(task.color)
                                             .shadow(radius: 2)
+                                            .accessibilityHidden(true)
                                     }
                                     
                                     if task.notes.isEmpty == false {
@@ -155,7 +166,7 @@ struct TaskListContent: View {
                                         FlowLayout(spacing: 6) {
                                             ForEach(task.notNullTags) { tag in
                                                 Text(tag.label)
-                                                    .foregroundStyle(task.color)
+                                                    .contrastAwareForeground(task.color)
                                                     .font(.caption)
                                                     .lineLimit(1)
                                                     .padding(.vertical, 4)
@@ -174,15 +185,25 @@ struct TaskListContent: View {
                                     HStack(spacing: 6) {
                                         if task.completed {
                                             Text("Completed")
-                                                .font(.system(size: 16))
-                                                .foregroundStyle(.green)
+                                                .font(.system(size: dueFontSize))
+                                                .contrastAwareForeground(.green)
                                         } else {
                                             Text("Due time:")
-                                                .font(.system(size: 16))
+                                                .font(.system(size: dueFontSize))
                                             
                                             Text(task.dueDate, format: .dateTime.hour().minute())
-                                                .font(.system(size: 16).bold())
-                                                .foregroundStyle(task.isOverdue ? .red : .primary)
+                                                .font(.system(size: dueFontSize).bold())
+                                                .contrastAwareForeground(task.isOverdue ? .red : .primary)
+                                                .accessibilityLabel(task.isOverdue
+                                                    ? Text("Overdue, \(task.dueDate, format: .dateTime.hour().minute())")
+                                                    : Text(task.dueDate, format: .dateTime.hour().minute()))
+                                            
+                                            if task.isOverdue && differentiateWithoutColor {
+                                                Image(systemName: "exclamationmark.circle.fill")
+                                                    .font(.system(size: dueFontSize))
+                                                    .contrastAwareForeground(.red)
+                                                    .accessibilityHidden(true)
+                                            }
                                         }
                                         
                                         Spacer(minLength: 32)
@@ -191,6 +212,8 @@ struct TaskListContent: View {
                                             ProgressView(value: task.completedChecklistItems, total: task.totalChecklistItems)
                                                 .tint(.green)
                                                 .frame(width: 64)
+                                                .accessibilityLabel("Checklist")
+                                                .accessibilityValue("\(Int(task.completedChecklistItems)) of \(Int(task.totalChecklistItems)) completed")
                                         }
                                     }
                                     .padding(.top, 4)
@@ -250,7 +273,7 @@ struct TaskListContent: View {
                 
                 if subscriptionService.isPremium {
                     Button {
-                        withAnimation {
+                        withAnimation(reduceMotion ? nil : .default) {
                             scroll.scrollTo("calendar-page", anchor: .top)
                         }
                     } label: {
@@ -260,7 +283,9 @@ struct TaskListContent: View {
                     .buttonBorderShape(.circle)
                     .buttonStyle(.glass)
                     .scaleEffect(viewModel.showScrollToTop ? 1 : 0)
-                    .animation(.smooth, value: viewModel.showScrollToTop)
+                    .animation(reduceMotion ? nil : .smooth, value: viewModel.showScrollToTop)
+                    .accessibilityLabel("Scroll to Top")
+                    .accessibilityHidden(viewModel.showScrollToTop == false)
                 }
             }
         }

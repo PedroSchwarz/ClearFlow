@@ -3,6 +3,9 @@ import SwiftData
 
 struct ProjectDetailScreen: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     @Bindable var project: Project
 
@@ -60,6 +63,7 @@ struct ProjectDetailScreen: View {
                                 Text(viewModel.filterTags.isEmpty ? "All Tasks" : "Filtered Tasks")
                                     .font(.title3.bold())
                                     .contentTransition(.opacity)
+                                    .accessibilityAddTraits(.isHeader)
                                 
                                 Text(filteredTasks.count, format: .number)
                                     .font(.headline.weight(.regular).monospaced())
@@ -68,13 +72,14 @@ struct ProjectDetailScreen: View {
                             
                             Spacer()
                             
-                            Button("Filter by Tags", systemImage: "tag") {
+                            Button("Filter by Tags", systemImage: differentiateWithoutColor && viewModel.filterTags.isEmpty == false ? "tag.fill" : "tag") {
                                 viewModel.showTagFilterSheet = true
                             }
                             .labelStyle(.iconOnly)
                             .buttonBorderShape(.circle)
                             .buttonStyle(.glass)
                             .tint(viewModel.filterTags.isEmpty ? .primary : .green)
+                            .accessibilityValue(viewModel.filterTags.isEmpty ? Text(verbatim: "") : Text("Filter active"))
                             
                             Button("Mind Map", systemImage: "point.3.connected.trianglepath.dotted") {
                                 onRouteSelected(.mindMap(project))
@@ -95,16 +100,19 @@ struct ProjectDetailScreen: View {
                                     taskRow(task: task)
                                 }
                                 .buttonStyle(.plain)
+                                .accessibilityValue(task.completed ? Text("Completed") : Text(verbatim: ""))
+                                .accessibilityAction(named: "Move Up") { moveTask(task, by: -1) }
+                                .accessibilityAction(named: "Move Down") { moveTask(task, by: 1) }
                                 
                                 if let dependency = task.firstIncompleteDependency {
                                     Button {
-                                        withAnimation(.smooth) {
+                                        withAnimation(reduceMotion ? nil : .smooth) {
                                             proxy.scrollTo(dependency.id, anchor: .top)
                                         }
                                     } label: {
                                         Label("Depends on: \(dependency.title)", systemImage: "lock.fill")
                                             .font(.caption)
-                                            .lineLimit(1)
+                                            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
                                             .labelStyle(.titleOnly)
                                     }
                                     .buttonStyle(.glass)
@@ -141,7 +149,7 @@ struct ProjectDetailScreen: View {
                 .task {
                     guard let target = project.firstIncompleteTask else { return }
                     try? await Task.sleep(for: .milliseconds(300))
-                    withAnimation(.smooth) {
+                    withAnimation(reduceMotion ? nil : .smooth) {
                         proxy.scrollTo(target.id, anchor: .top)
                     }
                 }
@@ -159,6 +167,7 @@ struct ProjectDetailScreen: View {
                         .fill(project.color.opacity(0.15))
                 )
                 .glassEffect(in: .circle)
+                .accessibilityHidden(true)
             
             VStack(alignment: .leading, spacing: 8) {
                 if project.totalTasksCount == 0 {
@@ -178,13 +187,15 @@ struct ProjectDetailScreen: View {
                 ProgressView(value: project.progress)
                     .tint(project.color)
                     .scaleEffect(y: 1, anchor: .center)
+                    .accessibilityHidden(true)
             }
             
             Text(project.progress, format: .percent.precision(.fractionLength(0)))
                 .minimumScaleFactor(0.8)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
-                .contentTransition(.numericText())
+                .contentTransition(reduceMotion ? .identity : .numericText())
+                .dynamicTypeSize(...DynamicTypeSize.xLarge)
                 .frame(width: 48, height: 48)
                 .overlay {
                     Circle()
@@ -195,6 +206,7 @@ struct ProjectDetailScreen: View {
                 }
                 .glassEffect(in: .circle)
         }
+        .accessibilityElement(children: .combine)
     }
 
     private func taskRow(task: TaskItem) -> some View {
@@ -211,6 +223,7 @@ struct ProjectDetailScreen: View {
                         .resizable()
                         .scaledToFit()
                         .frame(width: 16)
+                        .accessibilityLabel("Has attachments")
                 }
                 
                 if task.hasAudioRecording {
@@ -218,11 +231,13 @@ struct ProjectDetailScreen: View {
                         .resizable()
                         .scaledToFit()
                         .frame(width: 12)
+                        .accessibilityLabel("Has audio note")
                 }
                 
                 Image(systemName: "circle.fill")
                     .foregroundStyle(task.color)
                     .shadow(radius: 2)
+                    .accessibilityHidden(true)
             }
 
             if task.notes.isEmpty == false {
@@ -236,7 +251,7 @@ struct ProjectDetailScreen: View {
                 FlowLayout(spacing: 6) {
                     ForEach(task.notNullTags) { tag in
                         Text(tag.label)
-                            .foregroundStyle(task.color)
+                            .contrastAwareForeground(task.color)
                             .font(.caption)
                             .lineLimit(1)
                             .padding(.vertical, 4)
@@ -257,6 +272,8 @@ struct ProjectDetailScreen: View {
                     .tint(.green)
                     .frame(width: 64)
                     .padding(.top, 8)
+                    .accessibilityLabel("Checklist")
+                    .accessibilityValue("\(Int(task.completedChecklistItems)) of \(Int(task.totalChecklistItems)) completed")
             }
         }
         .padding(.vertical, 8)
@@ -273,6 +290,14 @@ struct ProjectDetailScreen: View {
             .tint(.blue)
         }
         .contentShape(.rect)
+    }
+
+    private func moveTask(_ task: TaskItem, by offset: Int) {
+        let sorted = project.sortedTasks
+        guard let index = sorted.firstIndex(where: { $0.id == task.id }) else { return }
+        let target = index + offset
+        guard sorted.indices.contains(target) else { return }
+        viewModel.reorderTasks(from: IndexSet(integer: index), to: offset > 0 ? target + 1 : target, project: project, context: modelContext)
     }
 
     private func deleteTasks(at offsets: IndexSet) {

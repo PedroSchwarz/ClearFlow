@@ -20,6 +20,7 @@ struct DrawingSheet: View {
                 canvasView = canvas
             }
             .background(Color(.systemBackground))
+            .accessibilityLabel("Drawing canvas")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") {

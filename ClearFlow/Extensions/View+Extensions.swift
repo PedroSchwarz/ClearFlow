@@ -48,3 +48,22 @@ extension View {
         containerBackground(Color(uiColor: .systemBackground), for: .navigation)
     }
 }
+
+extension View {
+    /// Colors the view like `foregroundStyle(color)`, and moves the color toward
+    /// the label color when Increase Contrast is on, so small tinted text stays legible.
+    func contrastAwareForeground(_ color: Color) -> some View {
+        modifier(ContrastAwareForegroundModifier(color: color))
+    }
+}
+
+private struct ContrastAwareForegroundModifier: ViewModifier {
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+
+    let color: Color
+
+    func body(content: Content) -> some View {
+        content
+            .foregroundStyle(colorSchemeContrast == .increased ? color.mix(with: .primary, by: 0.4) : color)
+    }
+}

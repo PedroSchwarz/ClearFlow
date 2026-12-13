@@ -27,6 +27,7 @@ struct WatchAudioPlayerView: View {
                 }
                 .buttonStyle(.bordered)
                 .tint(.blue)
+                .accessibilityLabel(isPlaying ? Text("Pause") : Text("Play"))
                 
                 Text("\(formatted(currentTime)) / \(formatted(effectiveDuration))")
                     .font(.caption.monospacedDigit())

@@ -24,6 +24,9 @@ struct SaveTaskScreen: View {
     @FocusState private var focused: Bool
     @State private var selection = AttributedTextSelection()
     @Environment(\.fontResolutionContext) private var fontResolutionContext
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    
+    @ScaledMetric(relativeTo: .body) private var checklistBulletSize: CGFloat = 12
     
     init(task: TaskItem? = nil, project: Project? = nil) {
         _viewModel = State(wrappedValue: SaveTaskViewModel(task: task, project: project))
@@ -37,7 +40,7 @@ struct SaveTaskScreen: View {
                         FlowLayout(spacing: 16) {
                             ForEach(viewModel.tags) { tag in
                                 Text(tag.label)
-                                    .foregroundStyle(viewModel.color)
+                                    .contrastAwareForeground(viewModel.color)
                                     .padding(.vertical, 8)
                                     .padding(.horizontal)
                                     .background {
@@ -56,12 +59,16 @@ struct SaveTaskScreen: View {
                         HStack {
                             Text("Title")
                                 .font(.title2)
+                                .accessibilityAddTraits(.isHeader)
                             
                             ColorPicker("", selection: $viewModel.color)
+                                .accessibilityLabel("Task Color")
                         }
                         
                         TextField("Something Important", text: $viewModel.title)
                             .focused($focused)
+                            .accessibilityLabel("Title")
+                            .accessibilityInputLabels(["Title", "Something Important"])
                             .textInputAutocapitalization(.words)
                             .font(.body)
                             .padding()
@@ -85,11 +92,13 @@ struct SaveTaskScreen: View {
                     VStack(alignment: .leading) {
                         Text("Notes")
                             .font(.title2)
+                            .accessibilityAddTraits(.isHeader)
                         
                         notesFormattingToolbar
                         
                         TextEditor(text: $viewModel.notes, selection: $selection)
                             .focused($focused)
+                            .accessibilityLabel("Notes")
                             .frame(minHeight: 120)
                             .font(.body)
                             .textEditorStyle(.plain)
@@ -183,6 +192,7 @@ struct SaveTaskScreen: View {
                         HStack(alignment: .bottom) {
                             Text("Checklist")
                                 .font(.title2)
+                                .accessibilityAddTraits(.isHeader)
                             
                             if subscriptionService.isPremium == false {
                                 Text("**\(viewModel.checklist.count)**/5")
@@ -205,6 +215,7 @@ struct SaveTaskScreen: View {
                                 .buttonBorderShape(.circle)
                                 .buttonStyle(.glass)
                                 .controlSize(.small)
+                                .accessibilityLabel("Generate Checklist")
                                 .disabled(viewModel.title.trimmingCharacters(in: .whitespacesAndNewlines).count < 3 || viewModel.isGeneratingChecklist)
                             }
                         }
@@ -237,6 +248,8 @@ struct SaveTaskScreen: View {
                             ProgressView(value: viewModel.completedChecklistItems, total: viewModel.totalChecklistItems)
                                 .animation(.snappy, value: viewModel.completedChecklistItems)
                                 .tint(.green)
+                                .accessibilityLabel("Checklist")
+                                .accessibilityValue("\(Int(viewModel.completedChecklistItems)) of \(Int(viewModel.totalChecklistItems)) completed")
                                 .padding([.trailing, .top], 8)
                         }
                     }
@@ -255,9 +268,10 @@ struct SaveTaskScreen: View {
                                 Image(systemName: item.completed ? "circle.fill" : "circle")
                                     .resizable()
                                     .scaledToFit()
-                                    .frame(width: 12)
+                                    .frame(width: checklistBulletSize)
                                     .contentTransition(.symbolEffect(.replace))
                                     .foregroundStyle(item.completed ? .green : .primary)
+                                    .accessibilityHidden(true)
                                 
                                 Text(item.title)
                                     .strikethrough(item.completed)
@@ -275,6 +289,18 @@ struct SaveTaskScreen: View {
                             .scaleEffect(viewModel.editingChecklistItem?.id == item.id ? 0.9 : 1.0)
                         }
                         .buttonStyle(.plain)
+                        .accessibilityValue(item.completed ? Text("Completed") : Text("Not completed"))
+                        .accessibilityHint("Edits the item")
+                        .accessibilityAction(named: "Move Up") {
+                            let sorted = viewModel.sortedChecklist
+                            guard let index = sorted.firstIndex(where: { $0.id == item.id }), index > 0 else { return }
+                            viewModel.reorderChecklistItems(from: IndexSet(integer: index), to: index - 1)
+                        }
+                        .accessibilityAction(named: "Move Down") {
+                            let sorted = viewModel.sortedChecklist
+                            guard let index = sorted.firstIndex(where: { $0.id == item.id }), index < sorted.count - 1 else { return }
+                            viewModel.reorderChecklistItems(from: IndexSet(integer: index), to: index + 2)
+                        }
                     }
                     .onMove(perform: viewModel.reorderChecklistItems)
                     .onDelete(perform: viewModel.deleteChecklistItems)
@@ -516,6 +542,7 @@ struct SaveTaskScreen: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Images")
                 .font(.title2)
+                .accessibilityAddTraits(.isHeader)
             
             if subscriptionService.isPremium == false {
                 NavigationLink(value: Route.settings) {
@@ -547,6 +574,7 @@ struct SaveTaskScreen: View {
     private func imageGridItem(index: Int, data: Data) -> some View {
         ZStack(alignment: .topTrailing) {
             ImagePreview(data: data, maxHeight: horizontalSizeClass == .regular ? 150 : 100)
+                .accessibilityLabel("Image \(index + 1) of \(viewModel.images.count)")
             
             Button("Remove Image", systemImage: "xmark.circle") {
                 viewModel.removeImage(at: index)
@@ -568,6 +596,7 @@ struct SaveTaskScreen: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Drawing")
                 .font(.title2)
+                .accessibilityAddTraits(.isHeader)
             
             if let data = viewModel.drawingData, let drawing = try? PKDrawing(data: data) {
                 ZStack(alignment: .topTrailing) {
@@ -577,6 +606,7 @@ struct SaveTaskScreen: View {
                         .frame(maxWidth: .infinity, maxHeight: 400)
                         .padding()
                         .background(Color(.systemGray6), in: .rect(cornerRadius: 12))
+                        .accessibilityLabel("Drawing")
                     
                     Button("Remove Drawing", systemImage: "xmark.circle") {
                         viewModel.clearDrawing()
@@ -603,6 +633,7 @@ struct SaveTaskScreen: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Audio Note")
                 .font(.title2)
+                .accessibilityAddTraits(.isHeader)
             
             if let data = viewModel.audioRecording {
                 AudioPlayerView(
@@ -614,10 +645,14 @@ struct SaveTaskScreen: View {
                 HStack(spacing: 12) {
                     Image(systemName: "circle.fill")
                         .foregroundStyle(.red)
-                        .symbolEffect(.pulse)
+                        .symbolEffect(.pulse, isActive: reduceMotion == false)
+                        .accessibilityHidden(true)
                     
                     Text(recordingTime(audioRecorder.currentDuration))
                         .font(.callout.monospacedDigit())
+                        .accessibilityLabel("Recording")
+                        .accessibilityValue(recordingTime(audioRecorder.currentDuration))
+                        .accessibilityAddTraits(.updatesFrequently)
                     
                     Spacer()
                     
@@ -659,6 +694,7 @@ struct SaveTaskScreen: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Documents")
                 .font(.title2)
+                .accessibilityAddTraits(.isHeader)
             
             if subscriptionService.isPremium == false {
                 NavigationLink(value: Route.settings) {
@@ -672,6 +708,7 @@ struct SaveTaskScreen: View {
                             .font(.title2)
                             .foregroundStyle(.secondary)
                             .frame(width: 32)
+                            .accessibilityHidden(true)
                         
                         VStack(alignment: .leading, spacing: 2) {
                             Text(name)
@@ -710,6 +747,7 @@ struct SaveTaskScreen: View {
             HStack {
                 Text("Depends On")
                     .font(.title2)
+                    .accessibilityAddTraits(.isHeader)
                 
                 Spacer()
                 
@@ -731,10 +769,12 @@ struct SaveTaskScreen: View {
                     HStack(spacing: 12) {
                         Image(systemName: dependency.completed ? "checkmark.circle.fill" : "circle")
                             .foregroundStyle(dependency.completed ? .green : .primary)
+                            .accessibilityHidden(true)
                         
                         Text(dependency.title)
                             .strikethrough(dependency.completed)
                             .lineLimit(1)
+                            .accessibilityValue(dependency.completed ? Text("Completed") : Text("Not completed"))
                         
                         Spacer()
                         
@@ -794,6 +834,7 @@ private struct DependencyPickerSheet: View {
                             HStack(spacing: 12) {
                                 Image(systemName: isSelected(task) ? "checkmark.circle.fill" : "circle")
                                     .foregroundStyle(isSelected(task) ? .green : .primary)
+                                    .accessibilityHidden(true)
                                 
                                 VStack(alignment: .leading, spacing: 6) {
                                     Text(task.title)
@@ -803,7 +844,7 @@ private struct DependencyPickerSheet: View {
                                     if task.completed {
                                         Text("Completed")
                                             .font(.subheadline)
-                                            .foregroundStyle(.green)
+                                            .contrastAwareForeground(.green)
                                     }
                                 }
                                 
@@ -813,6 +854,7 @@ private struct DependencyPickerSheet: View {
                             .contentShape(.rect)
                         }
                         .buttonStyle(.plain)
+                        .accessibilityAddTraits(isSelected(task) ? .isSelected : [])
                     }
                     .listStyle(.plain)
                 }

@@ -11,6 +11,7 @@ import SwiftData
 struct TagsSheet: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
     
     @Query var tags: [Tag]
     
@@ -80,7 +81,7 @@ struct TagsSheet: View {
                         
                         if labelExists {
                             Text("Tags need to have unique labels")
-                                .foregroundStyle(.red)
+                                .contrastAwareForeground(.red)
                         }
                     }
                     
@@ -115,10 +116,15 @@ struct TagsSheet: View {
                                         if isDeleteModel {
                                             Image(systemName: "xmark")
                                                 .foregroundStyle(.red)
+                                                .accessibilityHidden(true)
+                                        } else if isSelected && differentiateWithoutColor {
+                                            Image(systemName: "checkmark")
+                                                .contrastAwareForeground(.green)
+                                                .accessibilityHidden(true)
                                         }
                                         
                                         Text(tag.label)
-                                            .foregroundStyle(isSelected ? Color.green : Color.primary)
+                                            .contrastAwareForeground(isSelected ? Color.green : Color.primary)
                                     }
                                     .padding(.vertical, 8)
                                     .padding(.horizontal)
@@ -130,6 +136,8 @@ struct TagsSheet: View {
                                     .contentShape(.rect)
                                 }
                                 .buttonStyle(.plain)
+                                .accessibilityLabel(isDeleteModel ? Text("Delete \(tag.label)") : Text(tag.label))
+                                .accessibilityAddTraits(isSelected ? .isSelected : [])
                             }
                         }
                         .padding(.top)
@@ -154,6 +162,7 @@ struct TagsSheet: View {
                                 .labelStyle(.iconOnly)
                         }
                         .tint(isDeleteModel ? .red : .primary)
+                        .accessibilityAddTraits(isDeleteModel ? .isSelected : [])
                     }
                 }
                 

@@ -8,6 +8,8 @@ import SwiftUI
 struct FocusTimerScreen: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
     
     @State private var viewModel: FocusTimerViewModel
     
@@ -71,11 +73,13 @@ struct FocusTimerScreen: View {
                 .foregroundStyle(viewModel.task.color)
                 .font(imageFont)
                 .shadow(radius: 2)
+                .accessibilityHidden(true)
             
             Text(viewModel.task.title)
                 .font(font)
                 .lineLimit(2)
                 .multilineTextAlignment(.center)
+                .accessibilityAddTraits(.isHeader)
         }
         .padding(.horizontal)
     }
@@ -99,18 +103,29 @@ struct FocusTimerScreen: View {
                     style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
                 )
                 .rotationEffect(.degrees(-90))
-                .animation(.smooth, value: viewModel.progress)
+                .animation(reduceMotion ? nil : .smooth, value: viewModel.progress)
             
             Text(viewModel.formattedTime)
                 .font(.system(size: fontSize, weight: .thin, design: .rounded))
                 .monospacedDigit()
-                .contentTransition(.numericText())
-                .animation(.smooth, value: viewModel.formattedTime)
+                .contentTransition(reduceMotion ? .identity : .numericText())
+                .animation(reduceMotion ? nil : .smooth, value: viewModel.formattedTime)
             
             phaseLabel
                 .offset(y: 50)
         }
         .frame(width: size, height: size)
+        // The label sits at a fixed offset under the digits, so it stops growing before it overlaps them.
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(viewModel.phaseLabel)
+        .accessibilityValue(remainingTimeDescription)
+        .accessibilityAddTraits(.updatesFrequently)
+    }
+    
+    private var remainingTimeDescription: String {
+        Duration.seconds(max(Int(viewModel.remainingSeconds), 0))
+            .formatted(.units(allowed: [.minutes, .seconds], width: .wide))
     }
     
     // MARK: Phase Label
@@ -119,7 +134,7 @@ struct FocusTimerScreen: View {
         Text(viewModel.phaseLabel)
             .font(.title2.weight(.semibold))
             .foregroundStyle(phaseColor)
-            .animation(.smooth, value: viewModel.phase)
+            .animation(reduceMotion ? nil : .smooth, value: viewModel.phase)
     }
     
     // MARK: Session Dots
@@ -130,9 +145,19 @@ struct FocusTimerScreen: View {
                 Circle()
                     .fill(index < viewModel.completedSessions ? phaseColor : Color(.systemGray4))
                     .frame(width: 10, height: 10)
-                    .animation(.bouncy, value: viewModel.completedSessions)
+                    .overlay {
+                        if differentiateWithoutColor, index >= viewModel.completedSessions {
+                            Circle()
+                                .fill(Color(.systemBackground))
+                                .padding(2)
+                        }
+                    }
+                    .animation(reduceMotion ? nil : .bouncy, value: viewModel.completedSessions)
             }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Completed sessions")
+        .accessibilityValue("\(viewModel.completedSessions) of \(viewModel.sessionsBeforeLongBreak)")
     }
     
     // MARK: Controls
