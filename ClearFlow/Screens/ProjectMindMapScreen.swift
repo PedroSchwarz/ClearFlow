@@ -6,6 +6,7 @@ import UIKit
 
 struct ProjectMindMapScreen: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @Bindable var project: Project
     let onRouteSelected: (Route) -> Void
@@ -59,7 +60,7 @@ struct ProjectMindMapScreen: View {
                 ScrollView([.horizontal, .vertical]) {
                     canvasContent
                         .onTapGesture(count: 2) {
-                            withAnimation(.spring(response: 0.5, dampingFraction: 0.85)) {
+                            withAnimation(reduceMotion ? nil : .spring(response: 0.5, dampingFraction: 0.85)) {
                                 committedScale = 1
                                 proxy.scrollTo(centerAnchorID, anchor: .center)
                             }
@@ -98,7 +99,7 @@ struct ProjectMindMapScreen: View {
                 }
                 .padding(.trailing)
                 .font(.subheadline)
-                .transition(.scale.combined(with: .opacity))
+                .transition(reduceMotion ? .opacity : .scale.combined(with: .opacity))
             }
         }
         .toolbar {
@@ -124,6 +125,7 @@ struct ProjectMindMapScreen: View {
             Canvas { context, _ in
                 drawEdges(in: context)
             }
+            .accessibilityHidden(true)
 
             Color.clear
                 .frame(width: 1, height: 1)
@@ -146,6 +148,7 @@ struct ProjectMindMapScreen: View {
                             .shadow(radius: 2)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel("Remove link from \(edge.source.title) to \(edge.target.title)")
                     .position(midpoint)
                 }
             }
@@ -171,6 +174,7 @@ struct ProjectMindMapScreen: View {
                     )
                 }
                 .allowsHitTesting(false)
+                .accessibilityHidden(true)
             }
         }
         .frame(width: layout.canvasSize.width, height: layout.canvasSize.height)
@@ -249,6 +253,8 @@ struct ProjectMindMapScreen: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(12)
+        // The node has a fixed size on the canvas; pinch to zoom enlarges it instead.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .frame(width: nodeWidth, height: nodeHeight, alignment: .topLeading)
         .background(.thinMaterial, in: .rect(cornerRadius: 16))
         .overlay {
@@ -257,14 +263,37 @@ struct ProjectMindMapScreen: View {
         }
         .shadow(color: borderColor.opacity(0.3), radius: (isSource || isHoverTarget) ? 10 : 6, y: 3)
         .scaleEffect(isSource ? 1.05 : (isHoverTarget ? 1.03 : 1))
-        .animation(.spring(response: 0.3, dampingFraction: 0.7), value: isSource)
-        .animation(.spring(response: 0.3, dampingFraction: 0.7), value: isHoverTarget)
+        .animation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.7), value: isSource)
+        .animation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.7), value: isHoverTarget)
         .contentShape(.rect(cornerRadius: 16))
         .onTapGesture {
             guard linkingSourceID == nil else { return }
             onRouteSelected(.task(task: task))
         }
         .gesture(linkGesture(for: task))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(task.title)
+        .accessibilityValue(nodeAccessibilityValue(for: task))
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction {
+            onRouteSelected(.task(task: task))
+        }
+    }
+
+    private func nodeAccessibilityValue(for task: TaskItem) -> String {
+        var parts: [String] = []
+        if task.completed {
+            parts.append(String(localized: "Completed"))
+        } else if task.isBlocked {
+            parts.append(String(localized: "Blocked"))
+        } else {
+            parts.append(String(localized: "Not completed"))
+        }
+        let dependencies = task.notNullDependsOn.sorted(by: { $0.order < $1.order }).map(\.title)
+        if dependencies.isEmpty == false {
+            parts.append(String(localized: "Depends on: \(dependencies.formatted(.list(type: .and)))"))
+        }
+        return parts.formatted(.list(type: .and, width: .narrow))
     }
 
     private func linkGesture(for task: TaskItem) -> some Gesture {
@@ -321,6 +350,7 @@ struct ProjectMindMapScreen: View {
         HStack(spacing: 8) {
             Image(systemName: icon)
                 .frame(width: 20)
+                .accessibilityHidden(true)
             
             Text(text)
         }
