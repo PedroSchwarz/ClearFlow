@@ -721,23 +721,30 @@ private struct AISample: View {
     ]
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            Group {
-                if splits {
-                    TasksSplit(tasks: tasks) {
-                        ContentUnavailableView("Select a Task", systemImage: "checklist", description: Text("Choose a task from the sidebar to view its details."))
-                    }
-                } else {
-                    HomeScreen()
+        // Home, with its tab bar, dimmed under the sheet.
+        StoreTabs(selected: .tasks) {
+            if splits {
+                TasksSplit(tasks: tasks) {
+                    ContentUnavailableView("Select a Task", systemImage: "checklist", description: Text("Choose a task from the sidebar to view its details."))
                 }
+            } else {
+                HomeScreen()
             }
-            .overlay { Color.black.opacity(0.2) }
-
-            sheet
-                .frame(maxWidth: splits ? 540 : .infinity)
-                .clipShape(.rect(topLeadingRadius: 36, topTrailingRadius: 36, style: .continuous))
-                .padding(.top, 18)
-                .ignoresSafeArea(edges: .bottom)
+        }
+        .overlay { Color.black.opacity(0.2).ignoresSafeArea() }
+        .overlay(alignment: splits ? .center : .bottom) {
+            if splits {
+                // A form sheet, as iPad shows it: a card in the middle.
+                sheet
+                    .frame(width: 580, height: 760)
+                    .clipShape(.rect(cornerRadius: 36, style: .continuous))
+                    .shadow(color: .black.opacity(0.15), radius: 30, y: 10)
+            } else {
+                sheet
+                    .clipShape(.rect(topLeadingRadius: 36, topTrailingRadius: 36, style: .continuous))
+                    .padding(.top, 18)
+                    .ignoresSafeArea(edges: .bottom)
+            }
         }
     }
 
