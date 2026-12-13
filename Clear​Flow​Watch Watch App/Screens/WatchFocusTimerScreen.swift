@@ -7,6 +7,7 @@ import SwiftUI
 
 struct WatchFocusTimerScreen: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     
     @State private var viewModel: FocusTimerViewModel
     
@@ -61,22 +62,29 @@ struct WatchFocusTimerScreen: View {
                     style: StrokeStyle(lineWidth: 6, lineCap: .round)
                 )
                 .rotationEffect(.degrees(-90))
-                .animation(.smooth, value: viewModel.progress)
+                .animation(reduceMotion ? nil : .smooth, value: viewModel.progress)
             
             VStack(spacing: 2) {
                 Text(viewModel.formattedTime)
                     .font(.system(size: 32, weight: .thin, design: .rounded))
                     .monospacedDigit()
-                    .contentTransition(.numericText())
-                    .animation(.smooth, value: viewModel.formattedTime)
+                    .contentTransition(reduceMotion ? .identity : .numericText())
+                    .animation(reduceMotion ? nil : .smooth, value: viewModel.formattedTime)
                 
                 Text(viewModel.phaseLabel)
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(phaseColor)
-                    .animation(.smooth, value: viewModel.phase)
+                    .animation(reduceMotion ? nil : .smooth, value: viewModel.phase)
             }
         }
         .frame(width: 130, height: 130)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(viewModel.phaseLabel)
+        .accessibilityValue(
+            Duration.seconds(max(Int(viewModel.remainingSeconds), 0))
+                .formatted(.units(allowed: [.minutes, .seconds], width: .wide))
+        )
+        .accessibilityAddTraits(.updatesFrequently)
     }
     
     // MARK: Session Dots
@@ -87,9 +95,12 @@ struct WatchFocusTimerScreen: View {
                 Circle()
                     .fill(index < viewModel.completedSessions ? phaseColor : Color.gray.opacity(0.4))
                     .frame(width: 6, height: 6)
-                    .animation(.bouncy, value: viewModel.completedSessions)
+                    .animation(reduceMotion ? nil : .bouncy, value: viewModel.completedSessions)
             }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Completed sessions")
+        .accessibilityValue("\(viewModel.completedSessions) of \(viewModel.sessionsBeforeLongBreak)")
     }
     
     // MARK: Controls
@@ -117,6 +128,7 @@ struct WatchFocusTimerScreen: View {
                             .contentTransition(.symbolEffect(.replace))
                     }
                     .tint(.blue)
+                    .accessibilityLabel(viewModel.isPaused ? Text("Resume") : Text("Pause"))
                     
                     Button {
                         viewModel.stop()
@@ -124,6 +136,7 @@ struct WatchFocusTimerScreen: View {
                         Image(systemName: "stop.fill")
                     }
                     .tint(.red)
+                    .accessibilityLabel("Stop")
                 }
             }
         }
