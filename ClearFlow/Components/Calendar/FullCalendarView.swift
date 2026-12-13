@@ -17,8 +17,17 @@ struct FullCalendarView: View {
     private let calendar = Calendar.current
     private let columns: [GridItem] = Array(repeating: GridItem(.flexible(), spacing: 4), count: 7)
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     private static let weekdaySymbols: [String] = {
         var symbols = Calendar.current.veryShortStandaloneWeekdaySymbols
+        let sunday = symbols.removeFirst()
+        symbols.append(sunday)
+        return symbols
+    }()
+
+    private static let weekdayNames: [String] = {
+        var symbols = Calendar.current.standaloneWeekdaySymbols
         let sunday = symbols.removeFirst()
         symbols.append(sunday)
         return symbols
@@ -58,15 +67,20 @@ struct FullCalendarView: View {
         }
     }
 
+    private func completedCount(for date: Date) -> Int? {
+        guard calendar.startOfDay(for: date) < calendar.startOfDay(for: .now) else { return nil }
+        return tasksPerDay[date, default: []].filter(\.completed).count
+    }
+
     private func goToPreviousMonth() {
         if let date = calendar.date(byAdding: .month, value: -1, to: displayedMonth) {
-            withAnimation(.snappy) { displayedMonth = date }
+            withAnimation(reduceMotion ? nil : .snappy) { displayedMonth = date }
         }
     }
 
     private func goToNextMonth() {
         if let date = calendar.date(byAdding: .month, value: 1, to: displayedMonth) {
-            withAnimation(.snappy) { displayedMonth = date }
+            withAnimation(reduceMotion ? nil : .snappy) { displayedMonth = date }
         }
     }
 
@@ -86,7 +100,8 @@ struct FullCalendarView: View {
 
                 Text(displayedMonth, format: .dateTime.month(.wide).year())
                     .font(.title2.bold())
-                    .contentTransition(.numericText())
+                    .contentTransition(reduceMotion ? .identity : .numericText())
+                    .accessibilityAddTraits(.isHeader)
 
                 Spacer()
 
@@ -102,11 +117,12 @@ struct FullCalendarView: View {
             .padding(.horizontal)
 
             HStack(spacing: 4) {
-                ForEach(Array(Self.weekdaySymbols.enumerated()), id: \.offset) { _, symbol in
+                ForEach(Array(Self.weekdaySymbols.enumerated()), id: \.offset) { index, symbol in
                     Text(symbol)
                         .font(.caption.bold())
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity)
+                        .accessibilityLabel(Self.weekdayNames.indices.contains(index) ? Self.weekdayNames[index] : symbol)
                 }
             }
             .padding(.horizontal)
@@ -116,6 +132,7 @@ struct FullCalendarView: View {
                     DayCircleView(
                         date: date,
                         tasksCount: tasksPerDay[date, default: []].count,
+                        completedTasksCount: completedCount(for: date),
                         countColor: countColor(for: date),
                         isToday: calendar.isDateInToday(date),
                         isSelected: calendar.isDate(date, inSameDayAs: selectedDate),

@@ -148,6 +148,9 @@ public struct CalendarPageView: View {
                 }
                 .font(.title2)
                 .padding(.horizontal)
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isHeader)
                 
                 ScrollView(.horizontal) {
                     LazyHStack(spacing: .zero) {
@@ -215,12 +218,18 @@ private struct WeekRowView: View {
         }
     }
     
+    private func completedCount(for date: Date) -> Int? {
+        guard calendar.startOfDay(for: date) < calendar.startOfDay(for: .now) else { return nil }
+        return tasksPerDay[date, default: []].filter(\.completed).count
+    }
+    
     var body: some View {
         HStack {
             ForEach(Array(week.days.enumerated()), id: \.element) { index, date in
                 DayCircleView(
                     date: date,
                     tasksCount: tasksPerDay[date, default: []].count,
+                    completedTasksCount: completedCount(for: date),
                     countColor: countColor(for: date),
                     isToday: calendar.isDateInToday(date),
                     isSelected: calendar.isDate(date, inSameDayAs: selectedDate),
@@ -239,9 +248,12 @@ private struct WeekRowView: View {
 
 struct DayCircleView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
     
     let date: Date
     let tasksCount: Int
+    /// Completed tasks of a past day; `nil` for today and future days, whose count has no completion color.
+    var completedTasksCount: Int? = nil
     let countColor: Color
     let isToday: Bool
     let isSelected: Bool
@@ -257,6 +269,17 @@ struct DayCircleView: View {
     
     private var indicatorSize: Double {
         horizontalSizeClass == .regular ? 10 : 8
+    }
+    
+    private var accessibilityDateLabel: Text {
+        let formatted = date.formatted(.dateTime.weekday(.wide).day().month(.wide))
+        return isToday ? Text("Today, \(formatted)") : Text(formatted)
+    }
+    
+    private var accessibilityTasksValue: Text {
+        if tasksCount == 0 { return Text("No tasks") }
+        if let completedTasksCount { return Text("\(completedTasksCount) of \(tasksCount) completed") }
+        return Text("\(tasksCount) tasks")
     }
     
     var body: some View {
@@ -279,12 +302,25 @@ struct DayCircleView: View {
                 }
                 .buttonBorderShape(.circle)
                 .buttonStyle(.glass)
+                .accessibilityLabel(accessibilityDateLabel)
+                .accessibilityValue(accessibilityTasksValue)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+                .accessibilityShowsLargeContentViewer {
+                    Text(dayNumber)
+                }
                 
                 if isToday == false, tasksCount > 0 {
-                    Text(tasksCount, format: .number)
-                        .font(.caption)
-                        .foregroundStyle(countColor)
-                        .offset(y: circleSize + 4)
+                    Group {
+                        if differentiateWithoutColor, let completedTasksCount {
+                            Text(verbatim: "\(completedTasksCount)/\(tasksCount)")
+                        } else {
+                            Text(tasksCount, format: .number)
+                        }
+                    }
+                    .font(.caption)
+                    .contrastAwareForeground(countColor)
+                    .offset(y: circleSize + 4)
+                    .accessibilityHidden(true)
                 }
             }
             
@@ -293,12 +329,15 @@ struct DayCircleView: View {
                     .resizable()
                     .frame(width: indicatorSize, height: indicatorSize)
                     .foregroundStyle(.app)
+                    .accessibilityHidden(true)
             } else {
                 Circle()
                     .fill(Color.clear)
                     .frame(width: indicatorSize, height: indicatorSize)
             }
         }
+        // The day cells have a fixed size; larger text is offered through the Large Content Viewer.
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
     }
 }
 
