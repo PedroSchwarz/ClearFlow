@@ -29,6 +29,8 @@ struct AudioPlayerView: View {
                 }
                 .buttonBorderShape(.circle)
                 .buttonStyle(.glass)
+                .accessibilityLabel(isPlaying ? Text("Pause") : Text("Play"))
+                .accessibilityAddTraits(.startsMediaSession)
                 
                 VStack(alignment: .leading, spacing: 8) {
                     Slider(
@@ -41,6 +43,8 @@ struct AudioPlayerView: View {
                         ),
                         in: 0...max(effectiveDuration, 0.01)
                     )
+                    .accessibilityLabel("Playback position")
+                    .accessibilityValue(Text(verbatim: "\(formatted(currentTime)) / \(formatted(effectiveDuration))"))
                     
                     HStack {
                         Text(formatted(currentTime))
@@ -53,6 +57,7 @@ struct AudioPlayerView: View {
                             .font(.caption.monospacedDigit())
                             .foregroundStyle(.secondary)
                     }
+                    .accessibilityHidden(true)
                 }
                 
                 if let onDelete = onDeleteAudio {

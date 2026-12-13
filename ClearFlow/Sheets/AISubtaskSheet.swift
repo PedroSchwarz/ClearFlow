@@ -10,6 +10,8 @@ import WidgetKit
 struct AISubtaskSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     
     @State private var isGenerating: Bool = false
     @State private var generatedSubtasks: [GeneratedSubtask] = []
@@ -34,6 +36,7 @@ struct AISubtaskSheet: View {
                         HStack {
                             Text(task.title)
                                 .font(.title2)
+                                .accessibilityAddTraits(.isHeader)
                             
                             Spacer()
                             
@@ -54,6 +57,7 @@ struct AISubtaskSheet: View {
                         LazyVStack(alignment: .leading, spacing: 8) {
                             Text("Checklist")
                                 .font(.title2)
+                                .accessibilityAddTraits(.isHeader)
                             
                             ForEach(task.notNullChecklist) { checklist in
                                 Text(checklist.title)
@@ -65,7 +69,7 @@ struct AISubtaskSheet: View {
                     
                     Text("Generated subtasks will inherit the due date and color from this task. You can edit them individually after creation.")
                         .font(.caption)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(colorSchemeContrast == .increased ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tertiary))
                     
                     Button {
                         generateSubtasks()
@@ -96,6 +100,7 @@ struct AISubtaskSheet: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Suggested Subtasks")
                             .font(.title2)
+                            .accessibilityAddTraits(.isHeader)
                         
                         Text("Tap to select which subtasks to create")
                             .font(.subheadline)
@@ -118,6 +123,7 @@ struct AISubtaskSheet: View {
                                 Image(systemName: selectedSubtasks.contains(index) ? "checkmark.circle.fill" : "circle")
                                     .foregroundStyle(selectedSubtasks.contains(index) ? .green : .secondary)
                                     .contentTransition(.symbolEffect(.replace))
+                                    .accessibilityHidden(true)
                                 
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(subtask.title)
@@ -132,6 +138,7 @@ struct AISubtaskSheet: View {
                             .contentShape(.rect)
                         }
                         .buttonStyle(.plain)
+                        .accessibilityAddTraits(selectedSubtasks.contains(index) ? .isSelected : [])
                         .listRowBackground(Color.clear)
                     }
                     
@@ -184,7 +191,7 @@ struct AISubtaskSheet: View {
             do {
                 let subtasks = try await aiSubtaskService.breakIntoSubtasks(title: task.title, notes: task.notes)
                 
-                withAnimation(.bouncy) {
+                withAnimation(reduceMotion ? nil : .bouncy) {
                     generatedSubtasks = subtasks
                     selectedSubtasks = Set(0..<generatedSubtasks.count)
                 }

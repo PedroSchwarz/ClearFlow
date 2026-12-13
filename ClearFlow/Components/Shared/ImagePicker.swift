@@ -47,6 +47,7 @@ struct ImagePicker: View {
                 }
                 .buttonStyle(.glass)
                 .tint(.red)
+                .accessibilityLabel("Remove Image")
             }
         }
         .onChange(of: data, { oldValue, newValue in

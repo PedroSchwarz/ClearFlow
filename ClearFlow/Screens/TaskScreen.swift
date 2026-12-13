@@ -13,6 +13,9 @@ import QuickLook
 struct TaskScreen: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    
+    @ScaledMetric(relativeTo: .body) private var checklistBulletSize: CGFloat = 12
     
     private var subscriptionService = SubscriptionsService.shared
     
@@ -102,7 +105,7 @@ struct TaskScreen: View {
                         LazyHStack(spacing: 16) {
                             ForEach(task.notNullTags) { tag in
                                 Text(tag.label)
-                                    .foregroundStyle(task.color)
+                                    .contrastAwareForeground(task.color)
                                     .padding(.vertical, 8)
                                     .padding(.horizontal)
                                     .background {
@@ -141,11 +144,13 @@ struct TaskScreen: View {
                     if task.notify {
                         Image(systemName: "bell.fill")
                             .foregroundStyle(Color.accentColor)
+                            .accessibilityLabel("Notification on")
                     }
                     
                     Image(systemName: "circle.fill")
                         .foregroundStyle(task.color)
                         .shadow(radius: 2)
+                        .accessibilityHidden(true)
                 }
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
@@ -155,7 +160,7 @@ struct TaskScreen: View {
                         HStack(alignment: .top) {
                             Text(task.isOverdue ? "Is Overdue" : task.completed ? "Completed" : "In Progress")
                                 .font(.headline)
-                                .foregroundStyle(task.isOverdue ? .red : task.completed ? .green : .accentColor)
+                                .contrastAwareForeground(task.isOverdue ? .red : task.completed ? .green : .accentColor)
                             
                             Spacer()
                             
@@ -165,8 +170,9 @@ struct TaskScreen: View {
                             Text(task.dueDate, format: .dateTime.hour().minute())
                                 .font(.callout)
                                 .bold()
-                                .foregroundStyle(task.isOverdue ? .red : .primary)
+                                .contrastAwareForeground(task.isOverdue ? .red : .primary)
                         }
+                        .accessibilityElement(children: .combine)
                         
                         if task.completed, let completedAt = task.completedAt {
                             HStack(spacing: 4) {
@@ -181,6 +187,7 @@ struct TaskScreen: View {
                                 }
                             }
                             .font(.callout)
+                            .accessibilityElement(children: .combine)
                         }
                     }
                     .listRowSeparator(.hidden)
@@ -190,6 +197,7 @@ struct TaskScreen: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Notes")
                         .font(.title2.weight(.semibold))
+                        .accessibilityAddTraits(.isHeader)
                     
                     Group {
                         if task.notes.isEmpty {
@@ -231,6 +239,7 @@ struct TaskScreen: View {
                                     Image(systemName: "checkmark.circle")
                                         .foregroundStyle(.green)
                                         .transition(.opacity)
+                                        .accessibilityLabel("Task duplicated")
                                 }
                             }
                             
@@ -263,6 +272,7 @@ struct TaskScreen: View {
                 if task.project != nil, task.notNullDependsOn.isEmpty == false {
                     Text("Depends On")
                         .font(.title2)
+                        .accessibilityAddTraits(.isHeader)
                         .listRowSeparator(.hidden)
                         .listRowBackground(Color.clear)
                     
@@ -273,6 +283,7 @@ struct TaskScreen: View {
                             HStack(spacing: 12) {
                                 Image(systemName: dependency.completed ? "checkmark.circle.fill" : "circle")
                                     .foregroundStyle(dependency.completed ? .green : .primary)
+                                    .accessibilityHidden(true)
                                 
                                 Text(dependency.title)
                                     .strikethrough(dependency.completed)
@@ -284,6 +295,7 @@ struct TaskScreen: View {
                                 Image(systemName: "chevron.right")
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
+                                    .accessibilityHidden(true)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.vertical, 8)
@@ -291,6 +303,7 @@ struct TaskScreen: View {
                         }
                         .buttonStyle(.glass)
                         .buttonBorderShape(.roundedRectangle(radius: 12))
+                        .accessibilityValue(dependency.completed ? Text("Completed") : Text("Not completed"))
                         .listRowSeparator(.hidden)
                         .listRowBackground(Color.clear)
                         .listRowInsets(.top, .zero)
@@ -302,6 +315,7 @@ struct TaskScreen: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Audio Note")
                             .font(.title2)
+                            .accessibilityAddTraits(.isHeader)
                         
                         AudioPlayerView(
                             data: data,
@@ -317,6 +331,7 @@ struct TaskScreen: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Images")
                             .font(.title2)
+                            .accessibilityAddTraits(.isHeader)
                         
                         LazyVGrid(columns: .init(repeating: .init(.flexible(), spacing: 16), count: 2), spacing: 16) {
                             ForEach(Array(task.images.enumerated()), id: \.offset) { index, data in
@@ -328,6 +343,7 @@ struct TaskScreen: View {
                                         .contentShape(.rect)
                                 }
                                 .buttonStyle(.plain)
+                                .accessibilityLabel("Image \(index + 1) of \(task.images.count)")
                                 .disabled(isPremium == false)
                             }
                         }
@@ -340,6 +356,7 @@ struct TaskScreen: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Drawing")
                             .font(.title2)
+                            .accessibilityAddTraits(.isHeader)
                         
                         Image(uiImage: drawing.image(from: drawing.bounds, scale: 2.0))
                             .resizable()
@@ -347,6 +364,7 @@ struct TaskScreen: View {
                             .frame(maxWidth: .infinity, maxHeight: 400)
                             .padding()
                             .background(Color(.systemGray6), in: .rect(cornerRadius: 12))
+                            .accessibilityLabel("Drawing")
                     }
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
@@ -356,6 +374,7 @@ struct TaskScreen: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Documents")
                             .font(.title2)
+                            .accessibilityAddTraits(.isHeader)
                         
                         ForEach(Array(task.documentNames.enumerated()), id: \.offset) { index, name in
                             Button {
@@ -366,6 +385,7 @@ struct TaskScreen: View {
                                         .font(.title2)
                                         .foregroundStyle(.secondary)
                                         .frame(width: 32)
+                                        .accessibilityHidden(true)
                                     
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(name)
@@ -394,9 +414,12 @@ struct TaskScreen: View {
                     VStack(alignment: .leading) {
                         Text("Checklist")
                             .font(.title2)
+                            .accessibilityAddTraits(.isHeader)
                         
                         ProgressView(value: task.completedChecklistItems, total: task.totalChecklistItems)
                             .tint(.green)
+                            .accessibilityLabel("Checklist")
+                            .accessibilityValue("\(Int(task.completedChecklistItems)) of \(Int(task.totalChecklistItems)) completed")
                     }
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
@@ -407,9 +430,10 @@ struct TaskScreen: View {
                             Image(systemName: checklist.completed ? "circle.fill" : "circle")
                                 .resizable()
                                 .scaledToFit()
-                                .frame(width: 12)
+                                .frame(width: checklistBulletSize)
                                 .contentTransition(.symbolEffect(.replace))
                                 .foregroundStyle(checklist.completed ? .green : .primary)
+                                .accessibilityHidden(true)
                             
                             Text(checklist.title)
                                 .strikethrough(checklist.completed)
@@ -422,6 +446,20 @@ struct TaskScreen: View {
                                 viewModel.toggleChecklistItemCompleted(checklistItem: checklist, context: modelContext)
                             }
                             .tint(checklist.completed ? .orange : .green)
+                        }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityValue(checklist.completed ? Text("Completed") : Text("Not completed"))
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityAction {
+                            viewModel.toggleChecklistItemCompleted(checklistItem: checklist, context: modelContext)
+                        }
+                        .accessibilityAction(named: "Move Up") {
+                            guard let index = sortedChecklist.firstIndex(where: { $0.id == checklist.id }), index > 0 else { return }
+                            viewModel.reorderChecklistItems(from: IndexSet(integer: index), to: index - 1, context: modelContext)
+                        }
+                        .accessibilityAction(named: "Move Down") {
+                            guard let index = sortedChecklist.firstIndex(where: { $0.id == checklist.id }), index < sortedChecklist.count - 1 else { return }
+                            viewModel.reorderChecklistItems(from: IndexSet(integer: index), to: index + 2, context: modelContext)
                         }
                     }
                     .onMove { viewModel.reorderChecklistItems(from: $0, to: $1, context: modelContext) }
@@ -440,8 +478,13 @@ struct TaskScreen: View {
         VStack(alignment: .leading) {
             Text(task.title)
                 .font(.title.bold())
+                .accessibilityAddTraits(.isHeader)
 
-            HStack(spacing: .zero) {
+            let actionsLayout = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                : AnyLayout(HStackLayout(spacing: .zero))
+            
+            actionsLayout {
                 if isPremium {
                     Button {
                         showFocusTimer = true
@@ -466,7 +509,9 @@ struct TaskScreen: View {
                     .tint(.red)
                 }
 
-                Spacer()
+                if dynamicTypeSize.isAccessibilitySize == false {
+                    Spacer()
+                }
 
                 if viewModel.showTopToggle {
                     Button {

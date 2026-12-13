@@ -15,7 +15,7 @@ struct FullScreenImageCarousel: View {
         NavigationStack {
             TabView(selection: $selectedIndex) {
                 ForEach(images.indices, id: \.self) { index in
-                    ZoomableImageView(data: images[index])
+                    ZoomableImageView(data: images[index], label: Text("Image \(index + 1) of \(images.count)"))
                         .tag(index)
                 }
             }
@@ -32,6 +32,7 @@ struct FullScreenImageCarousel: View {
                     Text("\(selectedIndex + 1) / \(images.count)")
                         .foregroundStyle(.white)
                         .font(.subheadline)
+                        .accessibilityLabel("Image \(selectedIndex + 1) of \(images.count)")
                 }
             }
             .toolbarBackground(.hidden, for: .navigationBar)
@@ -44,11 +45,14 @@ struct FullScreenImageCarousel: View {
 
 private struct ZoomableImageView: View {
     let data: Data
+    let label: Text
     
     @State private var scale: CGFloat = 1.0
     @State private var lastScale: CGFloat = 1.0
     @State private var offset: CGSize = .zero
     @State private var lastOffset: CGSize = .zero
+    
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     
     var body: some View {
         GeometryReader { geometry in
@@ -69,7 +73,7 @@ private struct ZoomableImageView: View {
                             }
                             .onEnded { _ in
                                 if scale <= 1.0 {
-                                    withAnimation(.easeInOut(duration: 0.2)) {
+                                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
                                         scale = 1.0
                                         offset = .zero
                                         lastOffset = .zero
@@ -91,6 +95,20 @@ private struct ZoomableImageView: View {
                                 lastOffset = offset
                             }
                     )
+                    .accessibilityLabel(label)
+                    .accessibilityZoomAction { action in
+                        switch action.direction {
+                        case .zoomIn:
+                            scale = min(scale * 1.5, 5.0)
+                        case .zoomOut:
+                            scale = max(scale / 1.5, 1.0)
+                            if scale <= 1.0 {
+                                offset = .zero
+                                lastOffset = .zero
+                            }
+                        }
+                        lastScale = scale
+                    }
             }
         }
     }
