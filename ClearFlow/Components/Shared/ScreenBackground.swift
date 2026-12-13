@@ -133,6 +133,8 @@ private struct BackgroundShape: Identifiable {
 // MARK: - Single Animated Blob
 
 private struct AnimatedBlob: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    
     let shape: BackgroundShape
     
     var body: some View {
@@ -144,7 +146,7 @@ private struct AnimatedBlob: View {
                 .fill(shape.color.opacity(shape.opacity))
                 .frame(width: shape.size, height: shape.size)
                 .blur(radius: shape.blurRadius)
-                .phaseAnimator([false, true]) { content, phase in
+                .phaseAnimator(reduceMotion ? [false] : [false, true]) { content, phase in
                     content
                         .scaleEffect(phase ? shape.scaleMax : shape.scaleMin)
                         .offset(
@@ -192,6 +194,7 @@ struct GeometricScreenBackground<Content: View>: View {
             ForEach(shapes) { shape in
                 AnimatedBlob(shape: shape)
                     .ignoresSafeArea()
+                    .accessibilityHidden(true)
             }
             
             content()

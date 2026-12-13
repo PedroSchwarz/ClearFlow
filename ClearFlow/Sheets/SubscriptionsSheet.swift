@@ -10,6 +10,7 @@ import StoreKit
 
 struct SubscriptionSheet: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     
     @Bindable private var subscriptionService = SubscriptionsService.shared
     
@@ -67,11 +68,13 @@ struct SubscriptionSheet: View {
                     .resizable()
                     .scaledToFit()
                     .frame(width: 64, height: 64)
+                    .accessibilityHidden(true)
                 
                 // Header
                 VStack(spacing: 12) {
                     Text("ClearFlow Premium")
                         .font(.title.bold())
+                        .accessibilityAddTraits(.isHeader)
                     
                     Text("You have full access to all premium features for 1 year.")
                         .font(.subheadline)
@@ -87,7 +90,7 @@ struct SubscriptionSheet: View {
                         .frame(width: 175, height: 175)
                         .blur(radius: 10)
                         .offset(x: -75)
-                        .phaseAnimator([false, true]) { content, phase in
+                        .phaseAnimator(reduceMotion ? [false] : [false, true]) { content, phase in
                             content
                                 .scaleEffect(phase ? 1.15 : 0.95)
                                 .offset(
@@ -103,7 +106,7 @@ struct SubscriptionSheet: View {
                         .frame(width: 150, height: 150)
                         .blur(radius: 10)
                         .offset(y: 100)
-                        .phaseAnimator([false, true]) { content, phase in
+                        .phaseAnimator(reduceMotion ? [false] : [false, true]) { content, phase in
                             content
                                 .scaleEffect(phase ? 1.15 : 0.95)
                                 .offset(
@@ -119,7 +122,7 @@ struct SubscriptionSheet: View {
                         .frame(width: 200, height: 200)
                         .blur(radius: 10)
                         .offset(x: -50, y: 220)
-                        .phaseAnimator([false, true]) { content, phase in
+                        .phaseAnimator(reduceMotion ? [false] : [false, true]) { content, phase in
                             content
                                 .scaleEffect(phase ? 1.15 : 0.95)
                                 .offset(
@@ -135,7 +138,7 @@ struct SubscriptionSheet: View {
                         .frame(width: 150, height: 150)
                         .blur(radius: 10)
                         .offset(x: 30, y: 250)
-                        .phaseAnimator([false, true]) { content, phase in
+                        .phaseAnimator(reduceMotion ? [false] : [false, true]) { content, phase in
                             content
                                 .scaleEffect(phase ? 1.15 : 0.95)
                                 .offset(
@@ -214,10 +217,11 @@ struct SubscriptionSheet: View {
                     if let monthlyPrice = calculateMonthlyPrice(from: product.price, with: product.priceFormatStyle.locale) {
                         Text("Only \(monthlyPrice)/month")
                             .font(.caption)
-                            .foregroundStyle(.green)
+                            .contrastAwareForeground(.green)
                             .padding(.top, 16)
                     }
                 }
+                .accessibilityElement(children: .combine)
                 
                 // Purchase Button
                 Button {
@@ -327,6 +331,8 @@ struct SubscriptionSheet: View {
 // MARK: - Feature Row
 
 struct FeatureRow: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    
     let icon: String
     let text: String
     let color: Color
@@ -338,10 +344,11 @@ struct FeatureRow: View {
                 .scaledToFit()
                 .frame(width: 18)
                 .foregroundStyle(color)
+                .accessibilityHidden(true)
             
             Text(text)
                 .font(.callout)
-                .lineLimit(3)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 3)
             
             Spacer()
         }

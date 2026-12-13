@@ -8,6 +8,8 @@
 import SwiftUI
 
 struct AnimatedMeshGradient: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    
     @State private var animationDefault: Bool = false
     @State private var animationWithDelay: Bool = false
     
@@ -26,7 +28,10 @@ struct AnimatedMeshGradient: View {
                 animationDefault ? .red : .cyan, animationDefault ? .mint : .blue, animationWithDelay ? .red : .blue
             ]
         )
+        .accessibilityHidden(true)
         .onAppear {
+            guard reduceMotion == false else { return }
+            
             withAnimation(.easeInOut(duration: 2).repeatForever(autoreverses: true)) {
                 animationDefault.toggle()
             }

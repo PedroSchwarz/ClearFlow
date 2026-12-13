@@ -81,6 +81,7 @@ struct TutorialPage1: View {
             .overlay(alignment: .bottomTrailing, content: {
                 Image(systemName: "hand.point.up.left")
             })
+            .accessibilityHidden(true)
             .opacity(animate ? 1 : 0)
             .animation(.easeOut(duration: 1).delay(0.25), value: animate)
             
@@ -130,6 +131,7 @@ struct TutorialPage2: View {
             .font(.body)
             .padding()
             .glassEffect(in: .rect(cornerRadius: 16))
+            .accessibilityHidden(true)
             .opacity(animate ? 1 : 0)
             .animation(.easeOut(duration: 1).delay(0.5), value: animate)
             
@@ -192,6 +194,7 @@ struct TutorialPage3: View {
                     .opacity(animate ? 1 : 0)
                     .animation(.easeOut(duration: 1).delay(0.5), value: animate)
             }
+            .accessibilityHidden(true)
             
             HStack(spacing: 40) {
                 RoundedRectangle(cornerRadius: 16)
@@ -218,6 +221,7 @@ struct TutorialPage3: View {
                 .opacity(animate ? 1 : 0)
                 .animation(.easeOut(duration: 1).delay(0.75), value: animate)
             }
+            .accessibilityHidden(true)
             
             Text("Swipe right on any task to **complete** or **edit** it. Swipe left to **delete**. Quick actions, right at your fingertips.")
                 .font(.body)
@@ -260,6 +264,7 @@ struct TutorialPage4: View {
             .glassEffect(in: .rect(cornerRadius: 16))
             .opacity(animate ? 1 : 0)
             .animation(.easeOut(duration: 1).delay(0.25), value: animate)
+            .accessibilityHidden(true)
             
             Text("Attach **images** and **PDF documents** to any task. Keep references, receipts, or visual notes right where you need them.")
                 .font(.body)
@@ -277,6 +282,8 @@ struct TutorialPage4: View {
 }
 
 struct TutorialPage5: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    
     @State private var animate: Bool = false
     
     var isActive: Bool = false
@@ -295,13 +302,14 @@ struct TutorialPage5: View {
                     Image(systemName: "arrow.trianglehead.2.clockwise.rotate.90.icloud.fill")
                         .font(.system(size: 32))
                         .symbolRenderingMode(.hierarchical)
-                        .symbolEffect(.pulse.byLayer, options: .repeat(.continuous))
+                        .symbolEffect(.pulse.byLayer, options: .repeat(.continuous), isActive: reduceMotion == false)
                     
                     Image(systemName: "ipad")
                         .font(.title)
                 }
                 .opacity(animate ? 1 : 0)
                 .animation(.easeOut(duration: 1).delay(0.5), value: animate)
+                .accessibilityHidden(true)
             }
             
             Text("Your tasks are stored locally and **synced across all your devices** with iCloud. Everything stays up to date, automatically.")
