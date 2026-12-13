@@ -541,6 +541,17 @@ enum StorePage: Int, CaseIterable {
     /// `splits`, Home and Projects are the split views the app uses on iPad,
     /// with an item open.
     @MainActor func screen(in container: ModelContainer, splits: Bool = false) -> AnyView {
+        let screen = bareScreen(in: container, splits: splits)
+        // In the app these sit in its tab view, so they show its tab bar;
+        // the AI sheet and the Focus timer cover it.
+        switch self {
+        case .home, .task: return AnyView(StoreTabs(selected: .tasks) { screen })
+        case .project, .mindMap: return AnyView(StoreTabs(selected: .projects) { screen })
+        case .ai, .focus: return screen
+        }
+    }
+
+    @MainActor private func bareScreen(in container: ModelContainer, splits: Bool) -> AnyView {
         let isRegular = splits
         switch self {
         case .home:
@@ -582,6 +593,25 @@ enum StorePage: Int, CaseIterable {
         case .focus:
             guard let task = StoreSample.featuredTask(in: container) else { return AnyView(EmptyView()) }
             return AnyView(FocusTimerScreen(task: task))
+        }
+    }
+}
+
+/// `AdaptiveHomeScreen`'s tabs, with `selected` showing `content`.
+private struct StoreTabs<Content: View>: View {
+    enum Tab: Hashable { case tasks, projects }
+
+    let selected: Tab
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        TabView(selection: .constant(selected)) {
+            SwiftUI.Tab("Daily Tasks", systemImage: "checklist", value: Tab.tasks) {
+                if selected == .tasks { content }
+            }
+            SwiftUI.Tab("Projects", systemImage: "rectangle.3.group.fill", value: Tab.projects) {
+                if selected == .projects { content }
+            }
         }
     }
 }
