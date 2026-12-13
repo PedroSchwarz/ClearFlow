@@ -53,7 +53,8 @@ struct SplitProjectsScreen: View {
                     }
                 }
             }
-            .navigationSplitViewColumnWidth(min: 420, ideal: 420, max: 420)
+            .navigationSplitViewColumnWidth(min: 320, ideal: 380, max: 420)
+            .sidebarColumnBackground()
         } detail: {
             Group {
                 if let route = selectedRoute {
@@ -79,6 +80,11 @@ struct SplitProjectsScreen: View {
                 break
             }
         }
+        #if DEBUG
+        .task {
+            if let route = DemoData.projectsRoute(in: projects) { selectedRoute = route }
+        }
+        #endif
     }
 
     private var emptyState: some View {
