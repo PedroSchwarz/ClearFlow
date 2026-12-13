@@ -39,3 +39,12 @@ private struct ReadableScrollContentModifier: ViewModifier {
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { containerWidth = $0 }
     }
 }
+
+extension View {
+    /// Gives a split view's sidebar column the app's plain background, in
+    /// place of the system's grey sidebar color, so the task and project
+    /// lists look the same as on iPhone.
+    func sidebarColumnBackground() -> some View {
+        containerBackground(Color(uiColor: .systemBackground), for: .navigation)
+    }
+}

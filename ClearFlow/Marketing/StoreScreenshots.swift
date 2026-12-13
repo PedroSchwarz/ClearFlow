@@ -662,6 +662,7 @@ private struct TasksSplit<Detail: View>: View {
                 }
             }
             .navigationSplitViewColumnWidth(min: 320, ideal: 380, max: 420)
+            .sidebarColumnBackground()
         } detail: {
             NavigationStack { detail }
         }
@@ -698,6 +699,7 @@ private struct ProjectsSplit<Detail: View>: View {
                 }
             }
             .navigationSplitViewColumnWidth(min: 320, ideal: 380, max: 420)
+            .sidebarColumnBackground()
         } detail: {
             NavigationStack { detail }
         }

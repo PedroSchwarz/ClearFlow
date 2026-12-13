@@ -65,6 +65,7 @@ struct SplitHomeScreen: View {
                     .searchToolbarBehavior(.minimize)
             }
             .navigationSplitViewColumnWidth(min: 320, ideal: 380, max: 420)
+            .sidebarColumnBackground()
         } detail: {
             Group {
                 if let route = selectedRoute {
